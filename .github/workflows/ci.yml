@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  AVALONIA_TELEMETRY_OPTOUT: 1
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install iperf3 (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y iperf3
+      - name: Install iperf3 (macOS)
+        if: runner.os == 'macOS'
+        run: brew install iperf3
+      - name: Install iperf3 (Windows)
+        if: runner.os == 'Windows'
+        run: choco install iperf3 -y --no-progress
+      - name: Test with a loopback server (Linux and macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          iperf3 --version
+          iperf3 -s -B 127.0.0.1 > "$RUNNER_TEMP/iperf3-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          sleep 1
+          IPERF3_SERVER=127.0.0.1 dotnet test --solution Iperf3Gui.sln -c Release
+      - name: Test with a loopback server (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          iperf3 --version
+          $server = Start-Process iperf3.exe -ArgumentList '-s','-B','127.0.0.1' -PassThru
+          try {
+            Start-Sleep -Seconds 1
+            $env:IPERF3_SERVER = '127.0.0.1'
+            dotnet test --solution Iperf3Gui.sln -c Release
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id -Force }
+          }
