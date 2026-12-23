@@ -66,7 +66,11 @@ public sealed class IperfLocator(ISettingsService settings, IProcessStarter proz
             return null;
 
         var state = version >= IperfVersion.Recommended ? IperfState.Ready : IperfState.Outdated;
-        return new IperfStatus(state, path, version);
+        var help = await prozesse.RunAsync(path, "--help", TimeLimit, ct);
+        return new IperfStatus(state, path, version)
+        {
+            Advanced = AdvancedCapabilities.FromHelp((help?.StdOut ?? "") + "\n" + (help?.StdErr ?? ""))
+        };
     }
 
     /// <summary>Alle Candidates aus PATH und den bekannten Ordnern des Betriebssystems.</summary>

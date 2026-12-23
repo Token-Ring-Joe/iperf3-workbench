@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=iperf3 Workbench
+Comment=Network throughput testing and live charts
+Exec=iperf3-workbench
+Icon=iperf3-workbench
+Terminal=false
+Categories=Network;Utility;

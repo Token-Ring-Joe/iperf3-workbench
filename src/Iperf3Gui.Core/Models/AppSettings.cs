@@ -28,6 +28,8 @@ public sealed class AppSettings
     /// <summary>Einzellinien je Stream im Chart zeigen.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("StreamsZeigen")]
     public bool ShowStreams { get; set; }
+
+    public List<TestProfile> Profiles { get; set; } = [];
 }
 
 /// <summary>Wahl der Darstellung.</summary>

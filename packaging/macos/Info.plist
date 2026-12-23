@@ -3,9 +3,9 @@
 <!-- Beschreibung der macOS-App "Iperf3Gui.app"; VERSION ersetzt der Release-Workflow -->
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>               <string>Iperf3Gui</string>
-    <key>CFBundleDisplayName</key>        <string>Iperf3Gui</string>
-    <key>CFBundleIdentifier</key>         <string>io.github.malte007.Iperf3Gui</string>
+    <key>CFBundleName</key>               <string>iperf3 Workbench</string>
+    <key>CFBundleDisplayName</key>        <string>iperf3 Workbench</string>
+    <key>CFBundleIdentifier</key>         <string>io.github.token-ring-joe.iperf3-workbench</string>
     <key>CFBundleExecutable</key>         <string>Iperf3Gui</string>
     <key>CFBundleIconFile</key>           <string>Iperf3Gui</string>
     <key>CFBundlePackageType</key>        <string>APPL</string>

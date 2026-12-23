@@ -20,5 +20,7 @@ public enum IperfState
 public sealed record IperfStatus(IperfState State, string? Path = null, IperfVersion? Version = null)
 {
     /// <summary>iperf3 ist usable (auch wenn outdated).</summary>
+    public AdvancedCapabilities Advanced { get; init; } = AdvancedCapabilities.All;
+
     public bool Usable => State is IperfState.Ready or IperfState.Outdated;
 }

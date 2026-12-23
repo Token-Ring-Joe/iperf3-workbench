@@ -26,7 +26,7 @@ public partial class TestConfigViewModel : ViewModelBase
     public bool AggregateOnlyHint => Streams > LiveViewModel.MaxStreamLines;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsUdp))]
+    [NotifyPropertyChangedFor(nameof(IsUdp), nameof(MssAvailable))]
     private bool _isTcp = true;
 
     public bool IsUdp
@@ -48,8 +48,27 @@ public partial class TestConfigViewModel : ViewModelBase
     /// <summary>Paketgröße in Byte; leer = iperf3-Standard.</summary>
     [ObservableProperty] private decimal? _packetSize;
 
+    [ObservableProperty] private string? _dscp;
+    [ObservableProperty] private decimal? _mss;
+    [ObservableProperty] private decimal? _windowBytes;
+    [ObservableProperty] private decimal? _omitSeconds;
+    [ObservableProperty] private string? _bindAddress;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DscpAvailable), nameof(MssAvailable), nameof(WindowAvailable), nameof(OmitAvailable), nameof(BindAvailable), nameof(UnsupportedOptions))]
+    private AdvancedCapabilities _advanced = AdvancedCapabilities.All;
+
+    public bool DscpAvailable => Advanced.Dscp;
+    public bool MssAvailable => Advanced.Mss && IsTcp;
+    public bool WindowAvailable => Advanced.Window;
+    public bool OmitAvailable => Advanced.Omit;
+    public bool BindAvailable => Advanced.Bind;
+    public bool UnsupportedOptions => Advanced != AdvancedCapabilities.All || !BidirAvailable;
+
     /// <summary>Bidirectional nur, wenn das installierte iperf3 es kann.</summary>
-    [ObservableProperty] private bool _bidirAvailable = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UnsupportedOptions))]
+    private bool _bidirAvailable = true;
 
     partial void OnBidirAvailableChanged(bool value) { if (!value) Bidirectional = false; }
 
@@ -57,7 +76,7 @@ public partial class TestConfigViewModel : ViewModelBase
     [ObservableProperty] private bool _isEditable = true;
 
     /// <summary>Aktuelle Eingaben als Testkonfiguration.</summary>
-    public TestConfig ToConfig() => new()
+    public TestConfig ToConfig(bool supportedOnly = true) => new()
     {
         Host = Host.Trim(),
         Port = (int)(Port ?? 5201),
@@ -68,6 +87,11 @@ public partial class TestConfigViewModel : ViewModelBase
         Bidirectional = Bidirectional,
         UdpBitsPerSecond = (long)((UdpMbit ?? 100) * 1_000_000m),
         PacketSize = PacketSize is { } g ? (int)g : null,
+        Dscp = (!supportedOnly || DscpAvailable) ? Dscp?.Trim() : null,
+        Mss = (!supportedOnly || MssAvailable) && Mss is { } mss ? (int)mss : null,
+        WindowBytes = (!supportedOnly || WindowAvailable) && WindowBytes is { } window ? (int)window : null,
+        OmitSeconds = (!supportedOnly || OmitAvailable) && OmitSeconds is { } omit ? (int)omit : null,
+        BindAddress = (!supportedOnly || BindAvailable) ? BindAddress?.Trim() : null,
     };
 
     /// <summary>Merkt sich die Eingaben für den nächsten Start.</summary>
@@ -77,7 +101,7 @@ public partial class TestConfigViewModel : ViewModelBase
         _settings.Save();
     }
 
-    private void ApplyConfig(TestConfig c)
+    public void ApplyConfig(TestConfig c)
     {
         Host = c.Host;
         Port = c.Port;
@@ -85,8 +109,13 @@ public partial class TestConfigViewModel : ViewModelBase
         Streams = c.Streams;
         IsTcp = c.Protocol == Protocol.Tcp;
         Reverse = c.Reverse;
-        Bidirectional = c.Bidirectional;
+        Bidirectional = BidirAvailable && c.Bidirectional;
         UdpMbit = c.UdpBitsPerSecond / 1_000_000m;
         PacketSize = c.PacketSize;
+        Dscp = c.Dscp;
+        Mss = c.Mss;
+        WindowBytes = c.WindowBytes;
+        OmitSeconds = c.OmitSeconds;
+        BindAddress = c.BindAddress;
     }
 }

@@ -3,6 +3,7 @@ using Iperf3Gui.Core.Services;
 
 namespace Iperf3Gui.Core.Tests;
 
+[Collection("Iperf process lifecycle")]
 public class IperfRunnerTests
 {
     // Kleine Shell-Befehle statt iperf3, damit der Test überall läuft

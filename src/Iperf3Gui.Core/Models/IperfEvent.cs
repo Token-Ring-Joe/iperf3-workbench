@@ -32,7 +32,7 @@ public enum ErrorKind
 public abstract record IperfEvent;
 
 /// <summary>Verbindung zum Server steht.</summary>
-public sealed record ConnectedEvent(string? ServerVersion) : IperfEvent;
+public sealed record ConnectedEvent(string? ServerVersion, TestConfig? IncomingConfiguration = null) : IperfEvent;
 
 /// <summary>Neue Messwerte eines Intervalls (bei Bidirectional zwei Points).</summary>
 public sealed record IntervalEvent(IReadOnlyList<Measurement> Points) : IperfEvent;

@@ -54,6 +54,8 @@ public sealed partial class TextParser : IIperfParser
         if (parseLine.StartsWith("iperf Done", StringComparison.Ordinal))
             return new CompletedEvent(_end.ToList());
 
+        if (parseLine.Contains("(omitted)", StringComparison.Ordinal)) return null;
+
         var m = IntervalPattern().Match(parseLine);
         if (!m.Success)
             return null;

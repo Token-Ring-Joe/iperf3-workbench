@@ -317,6 +317,43 @@ public partial class LiveViewModel : ViewModelBase
     /// <summary>Laufenden Test terminate (auch beim Schließen des Fensters).</summary>
     public void Stop() => _cts?.Cancel();
 
+    /// <summary>Display an incoming server run using the same chart and history as client tests.</summary>
+    public void BeginIncoming(TestConfig config)
+    {
+        Reset(config);
+        CurrentResult = null;
+        IsRunning = true;
+        HandleEvent(new ConnectedEvent(null), config);
+    }
+
+    public void ShowIncomingEvent(IperfEvent value, TestConfig config)
+    {
+        if (value is IntervalEvent interval)
+        {
+            XAxes[0].MaxLimit = Math.Max(XAxes[0].MaxLimit ?? 0, Math.Ceiling(interval.Points.Max(p => p.Second)));
+        }
+        HandleEvent(value, config);
+    }
+
+    public void FinishIncoming(TestConfig config, IperfVersion version, DateTimeOffset started, CompletedEvent completed)
+    {
+        HandleEvent(completed, config);
+        IsRunning = false;
+        Complete(new TestResult
+        {
+            Timestamp = started,
+            Configuration = config,
+            IperfVersion = version.ToString(),
+            Points = [.. _send, .. _receive],
+            Summary = completed.Summary,
+        });
+    }
+
+    public void CancelIncoming()
+    {
+        IsRunning = false;
+    }
+
     private void HandleEvent(IperfEvent e, TestConfig config)
     {
         switch (e)
@@ -404,9 +441,16 @@ public partial class LiveViewModel : ViewModelBase
         {
             if (p.Direction == Direction.Send) AverageSend = Units.Rate(p.BitsPerSecond);
             else AverageReceive = Units.Rate(p.BitsPerSecond);
-            if (p.Retransmits is { } r) Retransmits = (summe.Sum(x => x.Retransmits ?? 0)).ToString();
-            if (p.JitterMs is { } j) Jitter = Units.Milliseconds(j);
-            if (p.LossPercent is { } v) Loss = Units.Percent(v);
+        }
+        if (_anzeigeConfig.Protocol == Protocol.Tcp)
+            Retransmits = summe.Count > 0 && summe.All(p => p.Retransmits.HasValue)
+                ? summe.Sum(p => p.Retransmits!.Value).ToString() : "–";
+        if (_anzeigeConfig.Protocol == Protocol.Udp)
+        {
+            var lastJitter = summe.LastOrDefault(p => p.JitterMs.HasValue)?.JitterMs;
+            var lastLoss = summe.LastOrDefault(p => p.LossPercent.HasValue)?.LossPercent;
+            Jitter = lastJitter.HasValue ? Units.Milliseconds(lastJitter.Value) : "–";
+            Loss = lastLoss.HasValue ? Units.Percent(lastLoss.Value) : "–";
         }
 
         Report(() => L.T("StatusFertig", string.Join("  ",

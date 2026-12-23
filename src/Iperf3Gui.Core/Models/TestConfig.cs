@@ -27,4 +27,10 @@ public sealed record TestConfig
     /// <summary>Puffer- bzw. Paketgröße in Byte (<c>-l</c>); <c>null</c> = iperf3-Standard.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("PaketGroesse")]
     public int? PacketSize { get; init; }
+    public string? Dscp { get; init; }
+    public int? Mss { get; init; }
+    public int? WindowBytes { get; init; }
+    public int? OmitSeconds { get; init; }
+    public string? BindAddress { get; init; }
+    public bool IsServer { get; init; }
 }

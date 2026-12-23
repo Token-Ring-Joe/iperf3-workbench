@@ -13,15 +13,21 @@
         Width="1180" Height="760" MinWidth="900" MinHeight="580">
 
   <Panel>
-    <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="280,*" Margin="20">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" ColumnDefinitions="280,*" Margin="20">
 
       <!-- Kopfzeile: Title, Ziel, Language, Darstellung, Start/Stopp -->
       <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="karte" Padding="14" Margin="0,0,0,16">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-          <TextBlock Text="iperf3" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
-                     Foreground="{DynamicResource Akzent}" Margin="6,0,20,0" />
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,12,0" IsEnabled="{Binding CanSwitchMode}">
+            <RadioButton Classes="segment" GroupName="mode" Content="{l:T ClientMode}" IsChecked="{Binding ClientMode}" />
+            <RadioButton Classes="segment" GroupName="mode" Content="{l:T ServerMode}" IsChecked="{Binding ServerMode}" />
+          </StackPanel>
           <TextBox x:Name="HostEingabe" Grid.Column="1" Classes="host" Text="{Binding Config.Host}"
-                   PlaceholderText="{l:T HostPlatzhalter}" IsEnabled="{Binding Config.IsEditable}" />
+                   PlaceholderText="{l:T HostPlatzhalter}" IsEnabled="{Binding Config.IsEditable}" IsVisible="{Binding ClientMode}" />
+          <Grid Grid.Column="1" ColumnDefinitions="*,100" IsVisible="{Binding ServerMode}" IsEnabled="{Binding !Server.IsRunning}">
+            <TextBox Classes="host" Text="{Binding Server.Address}" PlaceholderText="{l:T ServerBindHint}" />
+            <NumericUpDown Grid.Column="1" Margin="6,0,0,0" Value="{Binding Server.Port}" Minimum="1" Maximum="65535" FormatString="0" />
+          </Grid>
           <!-- Language als kleiner Segment-Umschalter -->
           <Border Grid.Column="2" Background="{DynamicResource KarteFeld}" CornerRadius="10" Padding="3"
                   Margin="12,0,0,0" VerticalAlignment="Stretch" ToolTip.Tip="{l:T SpracheTipp}">
@@ -47,16 +53,29 @@
           </Button>
           <Button x:Name="StartStopKnopf" Grid.Column="4" Classes="start" Margin="12,0,0,0" MinWidth="120"
                   HorizontalContentAlignment="Center" FontSize="16"
-                  Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" />
+                  Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" IsVisible="{Binding ClientMode}" />
+          <Button Grid.Column="4" Classes="start" Margin="12,0,0,0" MinWidth="120" HorizontalContentAlignment="Center"
+                  Content="{Binding Server.StartStopText}" Command="{Binding Server.StartStopCommand}" IsVisible="{Binding ServerMode}" />
         </Grid>
       </Border>
 
       <!-- Linke Spalte: Karte „Test“ oben, „History“ füllt den Rest -->
       <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" RowDefinitions="Auto,*" Margin="0,0,16,0">
-      <Border Classes="karte" Margin="0,0,0,16">
+      <Border Classes="karte" Margin="0,0,0,16" IsVisible="{Binding ClientMode}">
         <ScrollViewer MaxHeight="430">
           <StackPanel Spacing="14" IsEnabled="{Binding Config.IsEditable}">
             <TextBlock Classes="title" Text="{l:T TestTitel}" />
+            <StackPanel Spacing="5">
+              <ComboBox ItemsSource="{Binding Profiles.Names}" SelectedItem="{Binding Profiles.Selected}"
+                        PlaceholderText="{l:T ProfileSelect}" HorizontalAlignment="Stretch" />
+              <TextBox Text="{Binding Profiles.Name}" PlaceholderText="{l:T ProfileName}" />
+              <Grid ColumnDefinitions="*,*,*">
+                <Button Content="{l:T ProfileSave}" Command="{Binding Profiles.SaveProfileCommand}" />
+                <Button Grid.Column="1" Content="{l:T ProfileRename}" Command="{Binding Profiles.RenameProfileCommand}" />
+                <Button Grid.Column="2" Content="{l:T Delete}" Command="{Binding Profiles.DeleteProfileCommand}" />
+              </Grid>
+              <TextBlock Classes="klein" Text="{Binding Profiles.Message}" TextWrapping="Wrap" />
+            </StackPanel>
 
             <!-- TCP/UDP als Segment-Umschalter -->
             <Border Background="{DynamicResource KarteFeld}" CornerRadius="10" Padding="3">
@@ -117,9 +136,40 @@
                                FormatString="0" PlaceholderText="{l:T StandardKurz}" />
                 <TextBlock Grid.Column="2" Classes="klein" Text="{l:T EinheitByte}" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
+              <TextBlock Classes="klein" Text="{l:T UnsupportedOptions}" TextWrapping="Wrap" IsVisible="{Binding Config.UnsupportedOptions}" />
+              <StackPanel IsEnabled="{Binding Config.DscpAvailable}">
+                <TextBlock Classes="feldname" Text="{l:T DscpLabel}" />
+                <TextBox Text="{Binding Config.Dscp}" PlaceholderText="{l:T DscpHint}" />
+              </StackPanel>
+              <StackPanel IsEnabled="{Binding Config.MssAvailable}">
+                <TextBlock Classes="feldname" Text="{l:T MssLabel}" />
+                <NumericUpDown Value="{Binding Config.Mss}" Minimum="1" Maximum="9216" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+              </StackPanel>
+              <StackPanel IsEnabled="{Binding Config.WindowAvailable}">
+                <TextBlock Classes="feldname" Text="{l:T WindowLabel}" />
+                <NumericUpDown Value="{Binding Config.WindowBytes}" Minimum="1" Maximum="2147483647" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+              </StackPanel>
+              <StackPanel IsEnabled="{Binding Config.OmitAvailable}">
+                <TextBlock Classes="feldname" Text="{l:T OmitLabel}" />
+                <NumericUpDown Value="{Binding Config.OmitSeconds}" Minimum="0" Maximum="60" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+              </StackPanel>
+              <StackPanel IsEnabled="{Binding Config.BindAvailable}">
+                <TextBlock Classes="feldname" Text="{l:T BindLabel}" />
+                <TextBox Text="{Binding Config.BindAddress}" PlaceholderText="{l:T StandardKurz}" />
+              </StackPanel>
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
+      </Border>
+
+      <Border Classes="karte" Margin="0,0,0,16" IsVisible="{Binding ServerMode}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="title" Text="{l:T ServerMode}" />
+          <TextBlock Text="{Binding Server.Status}" TextWrapping="Wrap" />
+          <TextBlock Classes="klein" Text="{l:T ServerTextOnly}" TextWrapping="Wrap" IsVisible="{Binding Server.TextOnly}" />
+          <TextBlock Classes="klein" Text="{Binding Server.CompletedTestsText}" IsVisible="{Binding !Server.TextOnly}" />
+          <TextBox Text="{Binding Server.Output, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="250" FontFamily="monospace" FontSize="11" />
+        </StackPanel>
       </Border>
 
       <!-- Karte „History“: Klick zeigt den Lauf, Häkchen legt ihn zum Vergleich ins Chart -->
@@ -288,10 +338,18 @@
         </Grid>
       </Border>
 
+      <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,10,4,0">
+        <TextBox Text="{Binding CommandLine, Mode=OneWay}" IsReadOnly="True" FontFamily="monospace" FontSize="12" />
+        <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:T CopyCommand}" Click="CopyCommand_Click" />
+      </Grid>
+
       <!-- Statuszeile: Message links, iperf3-Version rechts -->
-      <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,12,4,0">
-        <TextBlock x:Name="MeldungText" Classes="klein" FontSize="13" Text="{Binding Live.StatusText}"
-                   Classes.fehler="{Binding Live.IsError}" />
+      <Grid Grid.Row="4" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,12,4,0">
+        <StackPanel Spacing="3">
+          <TextBlock x:Name="MeldungText" Classes="klein" FontSize="13" Text="{Binding Live.StatusText}"
+                     Classes.fehler="{Binding Live.IsError}" />
+          <TextBlock Classes="klein" Text="{l:T WindowsCommunityNote}" TextWrapping="Wrap" IsVisible="{Binding WindowsCommunityBuild}" />
+        </StackPanel>
         <TextBlock x:Name="StatusText" Grid.Column="1" Classes="klein" Text="{Binding Start.StatusLine}" />
       </Grid>
     </Grid>

@@ -51,7 +51,7 @@ jobs:
           opt=""; [[ "$VERSION" == *-* ]] && opt="--prerelease"
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
-              --title "Iperf3Gui $VERSION" --generate-notes $opt
+              --title "iperf3 Workbench $VERSION" --generate-notes $opt
 
       # Plattformen für den Build. Fehlt auf einem Server ein Runner (z. B. Windows auf Gitea),
       # dort die Variable SKIP_TARGETS setzen, z. B. "win-x64" (mehrere mit Komma). Ohne Variable wird alles gebaut.
@@ -129,7 +129,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Zusätzlich eine ZIP-Version ohne Installation
           # 7z fehlt evtl. auf eigenen Runnern, dann PowerShell-Bordmittel
-          $zip = "dist\$env:APP-$env:VERSION-win-x64-portable.zip"
+          $zip = "dist\iperf3-workbench-$env:VERSION-win-x64-portable.zip"
           if (Get-Command 7z -ErrorAction SilentlyContinue) { 7z a -tzip $zip ".\publish\$env:APP" | Out-Null }
           else { Compress-Archive -Path ".\publish\$env:APP" -DestinationPath $zip }
 
@@ -137,7 +137,7 @@ jobs:
       - name: macOS-App bauen
         if: runner.os == 'macOS'
         run: |
-          bundle="publish/Iperf3Gui.app"
+          bundle="publish/iperf3 Workbench.app"
           mkdir -p "$bundle/Contents/Resources"
           mv "publish/$APP" "$bundle/Contents/MacOS"
           if [[ -f packaging/macos/Iperf3Gui.icns ]]; then cp packaging/macos/Iperf3Gui.icns "$bundle/Contents/Resources/"; fi
@@ -211,14 +211,15 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           mkdir -p dist
-          ditto -c -k --keepParent "$BUNDLE" "dist/$APP-$VERSION-${{ matrix.rid }}.zip"
+          ditto -c -k --keepParent "$BUNDLE" "dist/iperf3-workbench-$VERSION-${{ matrix.rid }}.zip"
 
       # ---------- Linux: ZIP (Packen im selben Job erhält das Ausführ-Recht) ----------
       - name: Linux-ZIP packen
         if: runner.os == 'Linux'
         run: |
           mkdir -p dist
-          cd publish && zip -qry "../dist/$APP-$VERSION-${{ matrix.rid }}.zip" "$APP"
+          (cd publish && zip -qry "../dist/iperf3-workbench-$VERSION-${{ matrix.rid }}.zip" "$APP")
+          bash packaging/linux/build-deb.sh "publish/$APP" "$VERSION" dist
 
       # GitHub mit Tag: Dateien direkt in den Release-Entwurf, kein Artefakt
       - name: In Release hochladen

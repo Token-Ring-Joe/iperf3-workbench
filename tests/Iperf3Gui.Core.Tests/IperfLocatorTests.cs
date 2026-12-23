@@ -112,7 +112,7 @@ public class IperfLocatorTests
         var status = await locator.CheckAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("/opt/iperf/iperf3", status.Path);
-        Assert.Single(u.Aufrufe);
+        Assert.Equal(["/opt/iperf/iperf3", "/opt/iperf/iperf3"], u.Aufrufe);
     }
 
     [Fact]

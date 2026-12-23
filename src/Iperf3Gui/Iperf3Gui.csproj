@@ -2,6 +2,9 @@
   <!-- Avalonia-Desktop-App: Views, ViewModels, Styles -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <Product>iperf3 Workbench</Product>
+    <Description>Desktop workbench for iperf3 network performance tests</Description>
+    <Version>0.1.0</Version>
     <RootNamespace>Iperf3Gui</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>

@@ -35,6 +35,7 @@ public sealed record TestResult
         get
         {
             var teile = new List<string> { Configuration.Protocol == Protocol.Udp ? "UDP" : "TCP" };
+            if (Configuration.IsServer) teile.Insert(0, "Server");
             if (Configuration.Reverse) teile.Add("Reverse");
             if (Configuration.Bidirectional) teile.Add("Bidir");
             if (Configuration.Streams > 1) teile.Add($"{Configuration.Streams} Streams");

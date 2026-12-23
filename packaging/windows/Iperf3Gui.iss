@@ -18,15 +18,15 @@
   #define OutputDir "..\..\dist"
 #endif
 
-#define AppName "Iperf3Gui"
+#define AppName "iperf3 Workbench"
 #define AppExe  "Iperf3Gui.exe"
 
 [Setup]
-AppId={{3D4B0701-CCF5-4086-AC0C-51B04E532531}
+AppId={{A81B8983-A27D-494B-BF1B-B5BEF930B055}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Iperf3Gui
+AppPublisher=Token-Ring-Joe
 VersionInfoVersion={#AppVersion}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
@@ -41,7 +41,7 @@ SetupIconFile=..\..\src\Iperf3Gui\Assets\Iperf3Gui.ico
 UninstallDisplayIcon={app}\{#AppExe}
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}
-OutputBaseFilename=Iperf3Gui-{#FileVersion}-win-x64-Setup
+OutputBaseFilename=iperf3-workbench-{#FileVersion}-win-x64-Setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

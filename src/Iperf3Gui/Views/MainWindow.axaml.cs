@@ -1,3 +1,4 @@
+using Avalonia.Input.Platform;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -18,7 +19,7 @@ public partial class MainWindow : Window
         DataContext = viewModel;
         Opened += async (_, _) => await viewModel.Start.CheckAsync();
         // Laufenden Test beim Schließen terminate, damit kein iperf3-Prozess übrig bleibt
-        Closing += (_, _) => viewModel.Live.Stop();
+        Closing += (_, _) => { viewModel.Live.Stop(); viewModel.Server.Stop(); };
 
         // Diagrammfarben aus den Theme-Ressourcen, auch bei Wechsel zur Laufzeit
         ApplyChartColors(viewModel);
@@ -31,6 +32,12 @@ public partial class MainWindow : Window
     /// Löschen bestätigt: erst löschen, dann Rückfrage schließen. Über eine Command-Bindung ging das
     /// nicht, weil das Schließen die Bindung im Flyout löst, bevor der Befehl läuft.
     /// </summary>
+    private async void CopyCommand_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(vm.CommandLine);
+    }
+
     private void DeleteAll_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm)

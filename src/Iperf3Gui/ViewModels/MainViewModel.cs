@@ -2,6 +2,7 @@ using System.Text;
 using Avalonia;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Iperf3Gui.Core.Models;
 using Iperf3Gui.Core.Services;
 using Iperf3Gui.Services;
@@ -20,7 +21,9 @@ public partial class MainViewModel : ViewModelBase
         _settings = settings;
         Start = start;
         Config = config;
+        Profiles = new ProfilesViewModel(settings, config);
         Live = live;
+        Server = new ServerViewModel(start, live);
         History = history;
         _auswahl = auswahl;
 
@@ -39,6 +42,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 ExportCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(ExportAvailable));
+                OnPropertyChanged(nameof(CanSwitchMode));
             }
         };
 
@@ -46,8 +50,45 @@ public partial class MainViewModel : ViewModelBase
         Start.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(StartViewModel.Status))
+            {
                 Config.BidirAvailable = Start.Status?.Version?.SupportsBidir ?? true;
+                Config.Advanced = Start.Status?.Advanced ?? AdvancedCapabilities.None;
+                OnPropertyChanged(nameof(CommandLine));
+            }
         };
+        Config.PropertyChanged += (_, _) => OnPropertyChanged(nameof(CommandLine));
+        Server.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(CommandLine));
+            OnPropertyChanged(nameof(CanSwitchMode));
+        };
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ClientMode), nameof(CommandLine))]
+    private bool _serverMode;
+
+    public bool ClientMode
+    {
+        get => !ServerMode;
+        set => ServerMode = !value;
+    }
+
+    public bool CanSwitchMode => !Live.IsRunning && !Server.IsRunning;
+
+    public ServerViewModel Server { get; }
+    public bool WindowsCommunityBuild => OperatingSystem.IsWindows();
+
+    public string CommandLine
+    {
+        get
+        {
+            var version = Start.Status?.Version ?? IperfVersion.Recommended;
+            var args = ServerMode
+                ? IperfServerService.CreateArguments(Server.Address, (int)(Server.Port ?? 5201), version)
+                : IperfArguments.Create(Config.ToConfig(), version);
+            return IperfArguments.FormatCommand(Start.Status?.Path ?? "iperf3", args, OperatingSystem.IsWindows());
+        }
     }
 
     /// <summary>Start-Check für iperf3 inklusive Overlay.</summary>
@@ -55,6 +96,7 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Testoptionen.</summary>
     public TestConfigViewModel Config { get; }
+    public ProfilesViewModel Profiles { get; }
 
     /// <summary>Laufender Test, Chart und Kennzahlen.</summary>
     public LiveViewModel Live { get; }

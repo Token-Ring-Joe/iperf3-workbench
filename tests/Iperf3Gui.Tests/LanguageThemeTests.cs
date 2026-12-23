@@ -62,7 +62,7 @@ public partial class LanguageThemeTests
     public void Keine_festen_Texte_in_XAML()
     {
         // Erlaubt: Produktname, Protokolle, Sprachkürzel, Exportformate und Symbole
-        string[] erlaubt = ["iperf3", "TCP", "UDP", "DE", "EN", "CSV", "JSON", "PNG", "✕", "◐"];
+        string[] erlaubt = ["iperf3", "iperf3 Workbench", "TCP", "UDP", "DE", "EN", "CSV", "JSON", "PNG", "✕", "◐"];
         var attribut = new Regex(@"\b(Text|Content|Header|ToolTip\.Tip|PlaceholderText|Title)=""([^""{]+)""");
         var funde = Directory.EnumerateFiles(AppOrdner(), "*.axaml", SearchOption.AllDirectories)
             .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/"))
