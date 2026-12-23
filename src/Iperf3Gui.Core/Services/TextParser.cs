@@ -4,9 +4,7 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>
-/// Liest die menschenlesbare Ausgabe (mit <c>--forceflush</c>) für iperf3-Versionen ohne <c>--json-stream</c>.
-/// </summary>
+/// <summary>Parse human-readable iperf3 output with --forceflush for versions without JSON streaming.</summary>
 public sealed partial class TextParser : IIperfParser
 {
     private int _streams;
@@ -15,16 +13,17 @@ public sealed partial class TextParser : IIperfParser
     private bool _udp;
     private readonly List<Measurement> _end = [];
 
-    // z. B. "[  5]   0.00-1.00   sec  2.38 GBytes  20.5 Gbits/sec    0    767 KBytes"
-    //       "[SUM][RX-C]   1.00-2.00   sec  ..."
-    [GeneratedRegex(@"^\[\s*(?<id>\d+|SUM)\](?:\[(?<rolle>TX|RX)-[CS]\])?\s+(?<von>[\d.]+)-\s*(?<bis>[\d.]+)\s+sec\s+[\d.]+\s+\S*Bytes\s+(?<rate>[\d.]+)\s+(?<einheit>[KMGT]?)bits/sec(?<rest>.*)$")]
+    // Example single-stream and aggregate interval lines.
+    // "[  5]   0.00-1.00   sec  2.38 GBytes  20.5 Gbits/sec    0    767 KBytes"
+    // "[SUM][RX-C]   1.00-2.00   sec  ..."
+    [GeneratedRegex(@"^\[\s*(?<id>\d+|SUM)\](?:\[(?<role>TX|RX)-[CS]\])?\s+(?<from>[\d.]+)-\s*(?<to>[\d.]+)\s+sec\s+[\d.]+\s+\S*Bytes\s+(?<rate>[\d.]+)\s+(?<unit>[KMGT]?)bits/sec(?<rest>.*)$")]
     private static partial Regex IntervalPattern();
 
-    // UDP-Empfänger: "0.031 ms  0/115 (0%)"
+    // UDP receiver example: "0.031 ms  0/115 (0%)".
     [GeneratedRegex(@"(?<jitter>[\d.]+)\s+ms\s+\d+/\d+\s+\((?<loss>[\d.eE+-]+)%\)")]
     private static partial Regex UdpPattern();
 
-    // TCP-Sender: "    4    767 KBytes" (Retr, Cwnd) oder in der Summary nur Retr
+    // TCP sender example: "    4    767 KBytes" for retransmissions and congestion window.
     [GeneratedRegex(@"^\s+(?<retr>\d+)(?:\s+[\d.]+\s+\S*Bytes)?\s*(?:sender)?\s*$")]
     private static partial Regex RetransmitPattern();
 
@@ -36,7 +35,7 @@ public sealed partial class TextParser : IIperfParser
         if (parseLine.StartsWith("Reverse mode", StringComparison.Ordinal))
             _reverse = true;
 
-        // Kopfzeile verrät das Protocol: bei UDP ist die Number hinter der Rate ein Datagramm-Zähler
+        // The UDP header identifies the value after throughput as a datagram count.
         if (parseLine.StartsWith("[ ID]", StringComparison.Ordinal) && parseLine.Contains("Datagrams", StringComparison.Ordinal))
             _udp = true;
 
@@ -60,51 +59,49 @@ public sealed partial class TextParser : IIperfParser
         if (!m.Success)
             return null;
 
-        // Bei mehreren Streams zählt die Summenzeile, sonst die ParseLine des einzigen Streams.
-        // Bei Bidirectional gibt es je Direction einen Stream.
-        var istSumme = m.Groups["id"].Value == "SUM";
-        var bidir = m.Groups["rolle"].Success;
-        var streamsJeRichtung = bidir ? Math.Max(1, _streams / 2) : _streams;
-        var mehrere = streamsJeRichtung > 1;
-        var parsePoint = ParsePoint(m, bidir);
+        // Use the sum line for parallel streams; otherwise use the single stream per direction.
+        var isAggregate = m.Groups["id"].Value == "SUM";
+        var bidir = m.Groups["role"].Success;
+        var streamsPerDirection = bidir ? Math.Max(1, _streams / 2) : _streams;
+        var multiple = streamsPerDirection > 1;
+        var point = ParsePoint(m, bidir);
 
-        // Summary an "sender"/"receiver" erkennen: Die Trennlinie "- - -" steht bei mehreren Streams
-        // auch zwischen den Intervallen und taugt daher nicht als Merkmal.
+        // Identify summaries from sender and receiver suffixes, because separator lines also occur between parallel intervals.
         var rest = m.Groups["rest"].Value;
         if (rest.Contains("sender", StringComparison.Ordinal) || rest.Contains("receiver", StringComparison.Ordinal))
         {
-            if (istSumme != mehrere)
+            if (isAggregate != multiple)
                 return null;
-            // Empfängerzeile zählt (tatsächlich angekommen), Retransmits stehen in der Senderzeile
+            // Use receiver throughput and retransmissions from the sender line.
             if (rest.Contains("receiver", StringComparison.Ordinal))
-                _end.Add(parsePoint);
-            else if (parsePoint.Retransmits is not null)
-                _summaryRetransmits[parsePoint.Direction] = parsePoint.Retransmits.Value;
+                _end.Add(point);
+            else if (point.Retransmits is not null)
+                _summaryRetransmits[point.Direction] = point.Retransmits.Value;
             ApplySummaryRetransmits();
             return null;
         }
 
-        if (mehrere && !istSumme)
+        if (multiple && !isAggregate)
         {
-            // Einzelwert merken, die folgende Summenzeile derselben Direction nimmt ihn mit
-            if (!_streamValues.TryGetValue(parsePoint.Direction, out var liste))
-                _streamValues[parsePoint.Direction] = liste = [];
-            liste.Add(parsePoint.BitsPerSecond);
+            // Cache the individual stream value for the following aggregate line.
+            if (!_streamValues.TryGetValue(point.Direction, out var streamRates))
+                _streamValues[point.Direction] = streamRates = [];
+            streamRates.Add(point.BitsPerSecond);
             return null;
         }
-        if (istSumme != mehrere)
+        if (isAggregate != multiple)
             return null;
 
-        if (mehrere && _streamValues.Remove(parsePoint.Direction, out var values) && values.Count > 1)
-            parsePoint = parsePoint with { StreamBits = values };
+        if (multiple && _streamValues.Remove(point.Direction, out var values) && values.Count > 1)
+            point = point with { StreamBits = values };
 
-        return new IntervalEvent([parsePoint]);
+        return new IntervalEvent([point]);
     }
 
     private readonly Dictionary<Direction, int> _summaryRetransmits = [];
     private readonly Dictionary<Direction, List<double>> _streamValues = [];
 
-    /// <summary>Überträgt Retransmits der Senderzeilen auf die Empfängerzeilen der Summary.</summary>
+    /// <summary>Apply sender retransmissions to receiver summary measurements.</summary>
     private void ApplySummaryRetransmits()
     {
         for (var i = 0; i < _end.Count; i++)
@@ -115,19 +112,19 @@ public sealed partial class TextParser : IIperfParser
     private Measurement ParsePoint(Match m, bool bidir)
     {
         var inv = CultureInfo.InvariantCulture;
-        var faktor = m.Groups["einheit"].Value switch
+        var factor = m.Groups["unit"].Value switch
         {
             "K" => 1e3, "M" => 1e6, "G" => 1e9, "T" => 1e12, _ => 1d,
         };
         var direction = bidir
-            ? (m.Groups["rolle"].Value == "TX" ? Direction.Send : Direction.Receive)
+            ? (m.Groups["role"].Value == "TX" ? Direction.Send : Direction.Receive)
             : (_reverse ? Direction.Receive : Direction.Send);
 
         var rest = m.Groups["rest"].Value;
         var udp = UdpPattern().Match(rest);
         var retr = RetransmitPattern().Match(rest);
 
-        return new Measurement(double.Parse(m.Groups["bis"].Value, inv), double.Parse(m.Groups["rate"].Value, inv) * faktor)
+        return new Measurement(double.Parse(m.Groups["to"].Value, inv), double.Parse(m.Groups["rate"].Value, inv) * factor)
         {
             Direction = direction,
             JitterMs = udp.Success ? double.Parse(udp.Groups["jitter"].Value, inv) : null,

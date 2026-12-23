@@ -61,7 +61,7 @@ jobs:
           SKIP: ${{ vars.SKIP_TARGETS }}
         run: |
           items=()
-          for e in win-x64:windows-latest osx-x64:macos-latest osx-arm64:macos-latest linux-x64:ubuntu-latest; do
+          for e in win-x64:windows-latest osx-x64:macos-15-intel osx-arm64:macos-15 linux-x64:ubuntu-latest; do
             rid=${e%%:*}; os=${e#*:}
             if [[ " ${SKIP//,/ } " == *" $rid "* ]]; then echo "::notice::$rid wird übersprungen (SKIP_TARGETS)."; continue; fi
             items+=("{\"rid\":\"$rid\",\"os\":\"$os\"}")

@@ -26,7 +26,7 @@ public partial class ServerViewModel : ViewModelBase
                 OnPropertyChanged(nameof(TextOnly));
             }
         };
-        Localization.Instance.LanguageChanged += () => OnPropertyChanged(nameof(StartStopText));
+        Localization.Instance.LanguageChanged += () => { OnPropertyChanged(nameof(StartStopText)); OnPropertyChanged(nameof(CompletedTestsText)); };
     }
 
     private static Localization L => Localization.Instance;
@@ -36,6 +36,7 @@ public partial class ServerViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(StartStopText))]
     private bool _isRunning;
     [ObservableProperty] private string _output = "";
+    [ObservableProperty] private bool _showOutput;
     [ObservableProperty] private string _status = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CompletedTestsText))]
@@ -43,7 +44,7 @@ public partial class ServerViewModel : ViewModelBase
     public string CompletedTestsText => L.T("ServerCompleted", CompletedTests);
 
     public bool TextOnly => _start.Status?.Version?.SupportsJsonStream != true;
-    public string StartStopText => IsRunning ? L["Stopp"] : L["Start"];
+    public string StartStopText => IsRunning ? L["Stop"] : L["Start"];
     private bool CanStartStop() => IsRunning || _start.Status is { Usable: true };
 
     partial void OnIsRunningChanged(bool value) => StartStopCommand.NotifyCanExecuteChanged();
@@ -67,6 +68,7 @@ public partial class ServerViewModel : ViewModelBase
 
         _log.Clear();
         Output = "";
+        ShowOutput = TextOnly;
         CompletedTests = 0;
         IsRunning = true;
         Status = L.T("ServerListening", address.Length > 0 ? address : "*", port);
@@ -82,7 +84,7 @@ public partial class ServerViewModel : ViewModelBase
                 // Keep a bounded log so a long-running server does not exhaust memory.
                 _log.AppendLine(item.Text);
                 if (_log.Length > 60000) _log.Remove(0, _log.Length - 50000);
-                if (TextOnly || item.IsError || item.Event is ConnectedEvent or CompletedEvent)
+                if (ShowOutput || TextOnly || item.IsError || item.Event is ConnectedEvent or CompletedEvent)
                     Output = _log.ToString();
 
                 if (item.Event is ConnectedEvent { IncomingConfiguration: { } config })

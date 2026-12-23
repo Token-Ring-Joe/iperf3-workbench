@@ -2,15 +2,15 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Wandelt iperf3-Ausgabezeilen in Ereignisse um. Ein Parser gilt für genau einen Lauf.</summary>
+/// <summary>Convert iperf3 output lines into events.</summary>
 public interface IIperfParser
 {
-    /// <summary>Verarbeitet eine stdout-ParseLine; liefert ein Ereignis oder <c>null</c>.</summary>
+    /// <summary>Parse an output line into an event, or return <c>null</c>.</summary>
     IperfEvent? ParseLine(string parseLine);
 }
 
 public static class IperfParser
 {
-    /// <summary>Passender Parser zur Ausgabeart (<c>--json-stream</c> oder Text).</summary>
+    /// <summary>Select the parser for JSON stream or text output.</summary>
     public static IIperfParser Create(bool jsonStream) => jsonStream ? new JsonStreamParser() : new TextParser();
 }

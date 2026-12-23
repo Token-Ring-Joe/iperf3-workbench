@@ -1,67 +1,67 @@
 namespace Iperf3Gui.Core.Models;
 
-/// <summary>Kind eines Fehlers, damit die Oberfläche passend reagieren kann.</summary>
+/// <summary>Error categories used to show appropriate UI messages.</summary>
 public enum ErrorKind
 {
-    /// <summary>Server nicht erreichbar (Verbindung abgelehnt, kein Weg zum Host).</summary>
+    /// <summary>Server unreachable, for example connection refused or no route to host.</summary>
     Unreachable,
 
-    /// <summary>Hostname lässt sich nicht auflösen.</summary>
+    /// <summary>Host name resolution failed.</summary>
     UnknownHost,
 
-    /// <summary>Keine Antwort in der erwarteten Zeit (Verbindungsaufbau oder stille Verbindung).</summary>
+    /// <summary>The connection did not respond within the expected time.</summary>
     Timeout,
 
-    /// <summary>Server bedient gerade einen anderen Test; erneuter Versuch sinnvoll.</summary>
+    /// <summary>The server is running another test and a retry may succeed.</summary>
     ServerBusy,
 
-    /// <summary>Verbindung brach während des Tests ab.</summary>
+    /// <summary>The connection failed during the test.</summary>
     Disconnected,
 
-    /// <summary>iperf3 hat sich ohne Result und ohne Fehlermeldung beendet; Exit-Code in der Message.</summary>
+    /// <summary>iperf3 exited without a result or error message. The exit code is in the message.</summary>
     UnexpectedExit,
 
-    /// <summary>Vom Nutzer stopped.</summary>
+    /// <summary>Stopped by the user.</summary>
     Stopped,
 
-    /// <summary>Sonstiger Fehler; Originaltext steht in der Message.</summary>
+    /// <summary>Other error with the original iperf3 message.</summary>
     Other,
 }
 
-/// <summary>Ein Ereignis aus der laufenden iperf3-Ausgabe.</summary>
+/// <summary>An event parsed from live iperf3 output.</summary>
 public abstract record IperfEvent;
 
-/// <summary>Verbindung zum Server steht.</summary>
+/// <summary>The connection to the server was established.</summary>
 public sealed record ConnectedEvent(string? ServerVersion, TestConfig? IncomingConfiguration = null) : IperfEvent;
 
-/// <summary>Neue Messwerte eines Intervalls (bei Bidirectional zwei Points).</summary>
+/// <summary>New interval measurements, with two directions in a bidirectional run.</summary>
 public sealed record IntervalEvent(IReadOnlyList<Measurement> Points) : IperfEvent;
 
-/// <summary>Summary am Testende, je Direction aus Sicht des Empfängers.</summary>
+/// <summary>Final measurements by direction, using the values available at the reporting host.</summary>
 public sealed record CompletedEvent(IReadOnlyList<Measurement> Summary) : IperfEvent;
 
-/// <summary>Test ist mit Fehler beendet.</summary>
+/// <summary>Test terminated with an error.</summary>
 public sealed record ErrorEvent(ErrorKind Kind, string Message) : IperfEvent
 {
-    /// <summary>Ordnet einen iperf3-ErrorText einer <see cref="ErrorKind"/> zu.</summary>
+    /// <summary>Map the iperf3 message to an <see cref="ErrorKind"/>.</summary>
     public static ErrorEvent FromText(string text)
     {
         var t = text.Trim();
-        // Präfix "iperf3: error - " remove, der Rest ist die eigentliche Message
+        // Strip the iperf3 error prefix to retain the original message.
         var i = t.IndexOf("error - ", StringComparison.OrdinalIgnoreCase);
         if (i >= 0) t = t[(i + 8)..].Trim();
 
-        var klein = t.ToLowerInvariant();
-        bool Hat(params string[] teile) => teile.Any(klein.Contains);
+        var lower = t.ToLowerInvariant();
+        bool Has(params string[] parts) => parts.Any(lower.Contains);
 
-        // Reihenfolge wichtig: "unable to connect … Operation now in progress" ist ein Timeout
+        // Check timeout messages before the more general unable-to-connect category.
         var kind =
-            Hat("server is busy") ? ErrorKind.ServerBusy :
-            Hat("unable to resolve", "name or service not known", "nodename nor servname",
+            Has("server is busy") ? ErrorKind.ServerBusy :
+            Has("unable to resolve", "name or service not known", "nodename nor servname",
                 "no address associated", "no such host", "temporary failure in name resolution") ? ErrorKind.UnknownHost :
-            Hat("operation now in progress", "timed out", "timeout") ? ErrorKind.Timeout :
-            Hat("unable to connect", "no route to host", "network is unreachable", "connection refused") ? ErrorKind.Unreachable :
-            Hat("control socket has closed", "connection reset", "broken pipe") ? ErrorKind.Disconnected :
+            Has("operation now in progress", "timed out", "timeout") ? ErrorKind.Timeout :
+            Has("unable to connect", "no route to host", "network is unreachable", "connection refused") ? ErrorKind.Unreachable :
+            Has("control socket has closed", "connection reset", "broken pipe") ? ErrorKind.Disconnected :
             ErrorKind.Other;
         return new ErrorEvent(kind, t);
     }

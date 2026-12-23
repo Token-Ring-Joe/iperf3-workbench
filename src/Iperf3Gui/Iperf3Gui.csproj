@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Avalonia-Desktop-App: Views, ViewModels, Styles -->
+  <!-- Avalonia desktop application. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <Product>iperf3 Workbench</Product>
@@ -8,11 +8,11 @@
     <RootNamespace>Iperf3Gui</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <!-- Icon der .exe unter Windows -->
+    <!-- Windows executable icon. -->
     <ApplicationIcon>Assets\Iperf3Gui.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Fenstericon zur Laufzeit -->
+    <!-- Runtime window icon. -->
     <AvaloniaResource Include="Assets\Iperf3Gui.ico" />
   </ItemGroup>
   <ItemGroup>
@@ -31,7 +31,7 @@
     <InternalsVisibleTo Include="Iperf3Gui.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Sprachdateien eingebettet, Name: Iperf3Gui.Languages.de.json -->
+    <!-- Embedded language resources. -->
     <EmbeddedResource Include="Languages\*.json" LogicalName="Iperf3Gui.Languages.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

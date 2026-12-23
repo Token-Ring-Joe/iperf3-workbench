@@ -11,7 +11,7 @@ public class IperfRunnerTests
         OperatingSystem.IsWindows() ? ("cmd", ["/c", windows]) : ("sh", ["-c", unix]);
 
     [Fact]
-    public async Task Liest_stdout_und_stderr_zeilenweise()
+    public async Task ReadsStdoutAndStderrLineByLine()
     {
         var runner = new IperfRunner();
         var (p, a) = Shell("echo eins; echo zwei; echo fehler 1>&2; exit 3", "echo eins& echo zwei& echo fehler 1>&2& exit /b 3");
@@ -26,7 +26,7 @@ public class IperfRunnerTests
     }
 
     [Fact]
-    public async Task Abbruch_beendet_Prozess_sofort()
+    public async Task CancellationStopsProcessImmediately()
     {
         var runner = new IperfRunner();
         var (p, a) = Shell("echo start; sleep 30", "echo start& ping -n 30 127.0.0.1 >nul");
@@ -44,7 +44,7 @@ public class IperfRunnerTests
     }
 
     [Fact]
-    public async Task AlleBeenden_raeumt_laufende_Prozesse_auf()
+    public async Task StopAllTerminatesRunningProcesses()
     {
         var runner = new IperfRunner();
         var (p, a) = Shell("echo start; sleep 30", "echo start& ping -n 30 127.0.0.1 >nul");

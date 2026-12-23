@@ -41,7 +41,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Gefunden_im_PATH_aktuelle_Version_ist_Bereit()
+    public async Task CurrentVersionOnPathIsReady()
     {
         var (locator, u, _) = Create();
         u.Variables["PATH"] = "/home/x/bin:/usr/local/bin";
@@ -55,7 +55,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Alte_Version_ist_Veraltet_aber_nutzbar()
+    public async Task OldVersionIsOutdatedButUsable()
     {
         var (locator, u, _) = Create();
         u.Programs["/usr/bin/iperf3"] = V316; // nur bekannter Ordner, PATH leer
@@ -67,7 +67,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Nichts_vorhanden_ist_NichtGefunden()
+    public async Task MissingExecutableIsNotFound()
     {
         var (locator, _, _) = Create();
         var status = await locator.CheckAsync(TestContext.Current.CancellationToken);
@@ -76,7 +76,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Gespeicherter_Pfad_fehlt_und_sonst_nichts_ist_PfadUngueltig()
+    public async Task MissingSavedPathWithoutFallbackIsInvalid()
     {
         var (locator, _, s) = Create();
         s.Settings.IperfPath = "/opt/weg/iperf3";
@@ -87,7 +87,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Gespeicherter_Pfad_fehlt_aber_PATH_hat_iperf3()
+    public async Task MissingSavedPathFallsBackToPATH()
     {
         var (locator, u, s) = Create();
         s.Settings.IperfPath = "/opt/weg/iperf3";
@@ -101,7 +101,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Gespeicherter_Pfad_hat_Vorrang_vor_PATH()
+    public async Task SavedPathTakesPrecedence()
     {
         var (locator, u, s) = Create();
         s.Settings.IperfPath = "/opt/iperf/iperf3";
@@ -116,7 +116,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Fremdes_Programm_gleichen_Namens_wird_uebersprungen()
+    public async Task SkipUnrelatedProgramWithSameName()
     {
         var (locator, u, _) = Create();
         u.Variables["PATH"] = "/home/x/bin:/usr/bin";
@@ -129,7 +129,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Windows_findet_Chocolatey_mit_exe_Endung()
+    public async Task WindowsFindsChocolateyExecutable()
     {
         var (locator, u, _) = Create(Platform.Windows);
         u.Variables["PATH"] = @"C:\Windows\system32;""C:\Tools""";
@@ -142,7 +142,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task MacOS_findet_Homebrew()
+    public async Task MacOSFindsHomebrew()
     {
         var (locator, u, _) = Create(Platform.MacOS);
         u.Programs["/opt/homebrew/bin/iperf3"] = V322;
@@ -153,7 +153,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Gueltiger_Pfad_wird_uebernommen_und_gespeichert()
+    public async Task ValidPathIsAcceptedAndSaved()
     {
         var (locator, u, s) = Create();
         u.Programs["/opt/iperf/iperf3"] = V322;
@@ -166,7 +166,7 @@ public class IperfLocatorTests
     }
 
     [Fact]
-    public async Task Ungueltiger_Pfad_wird_nicht_gespeichert()
+    public async Task InvalidPathIsNotSaved()
     {
         var (locator, u, s) = Create();
         u.Programs["/tmp/foo"] = "irgendwas";

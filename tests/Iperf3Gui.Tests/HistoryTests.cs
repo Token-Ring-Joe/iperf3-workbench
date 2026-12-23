@@ -53,7 +53,7 @@ public sealed class HistoryTests : IDisposable
     private static FileRunner Runner() => new("3.22.1/tcp.jsonl", "3.22.1/tcp-reverse.jsonl", "3.22.1/tcp-bidir.jsonl", "3.22.1/tcp-parallel.jsonl");
 
     [AvaloniaFact]
-    public async Task Fertiger_Lauf_landet_im_Verlauf_und_uebersteht_Neustart()
+    public async Task CompletedRunIsPersistedInHistory()
     {
         var filePath = Path.Combine(_ordner, "history.json");
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner(), history: new JsonHistoryStore(filePath));
@@ -71,7 +71,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Auswahl_zeigt_alten_Lauf()
+    public async Task SelectingHistoryDisplaysRun()
     {
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner());
         using var _ = s;
@@ -90,7 +90,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Drei_Laeufe_ueberlagern_vierter_gesperrt()
+    public async Task ThreeComparisonsAllowedFourthDisabled()
     {
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner());
         using var _ = s;
@@ -116,7 +116,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Angezeigter_Lauf_ist_nicht_vergleichbar()
+    public async Task DisplayedRunCannotBeCompared()
     {
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner());
         using var _ = s;
@@ -141,7 +141,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Loeschen_entfernt_Eintrag_und_Vergleich()
+    public async Task DeletingRunRemovesEntryAndComparison()
     {
         var store = new FakeVerlauf();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner(), history: store);
@@ -158,7 +158,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Alle_loeschen_leert_Verlauf()
+    public async Task DeleteAllClearsHistory()
     {
         var store = new FakeVerlauf();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner(), history: store);
@@ -166,14 +166,14 @@ public sealed class HistoryTests : IDisposable
         var vm = (MainViewModel)f.DataContext!;
         await Runs(vm, ThreeRuns[0], ThreeRuns[1]);
         vm.History.Entries[1].IsCompared = true;
-        Assert.True(f.AlleLoeschenKnopf.IsVisible);
+        Assert.True(f.ClearHistoryButton.IsVisible);
 
         // Rückfrage öffnen und für die Sichtprüfung festhalten
-        f.AlleLoeschenKnopf.Flyout!.ShowAt(f.AlleLoeschenKnopf);
+        f.ClearHistoryButton.Flyout!.ShowAt(f.ClearHistoryButton);
         TestHelper.Render();
         using (var bild = f.CaptureRenderedFrame()!)
             Screenshot.Save(bild, "history-alle-delete.png");
-        f.AlleLoeschenKnopf.Flyout.Hide();
+        f.ClearHistoryButton.Flyout.Hide();
 
         vm.History.DeleteAllCommand.Execute(null);
         TestHelper.Render();
@@ -182,11 +182,11 @@ public sealed class HistoryTests : IDisposable
         Assert.Empty(store.Runs);
         Assert.True(vm.History.IsEmpty);
         Assert.Equal(2, vm.Live.Series.Count);
-        Assert.False(f.AlleLoeschenKnopf.IsVisible);
+        Assert.False(f.ClearHistoryButton.IsVisible);
     }
 
     [AvaloniaFact]
-    public async Task Alle_loeschen_per_Mausklick()
+    public async Task DeleteAllWorksByMouseClick()
     {
         var store = new FakeVerlauf();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: Runner(), history: store);
@@ -195,19 +195,19 @@ public sealed class HistoryTests : IDisposable
         await Runs(vm, ThreeRuns[0]);
 
         // Wie ein Nutzer: „Alle löschen“ anklicken, dann „Löschen“ in der Rückfrage
-        Click(f, f.AlleLoeschenKnopf);
-        var inhalt = (Avalonia.Controls.Control)((Avalonia.Controls.Flyout)f.AlleLoeschenKnopf.Flyout!).Content!;
+        Click(f, f.ClearHistoryButton);
+        var inhalt = (Avalonia.Controls.Control)((Avalonia.Controls.Flyout)f.ClearHistoryButton.Flyout!).Content!;
         var bestaetigen = inhalt.GetVisualDescendants().OfType<Avalonia.Controls.Button>()
-            .First(b => b.Name == "AlleLoeschenBestaetigen");
+            .First(b => b.Name == "ConfirmClearHistory");
         Click(f, bestaetigen);
 
         Assert.Empty(vm.History.Entries);
         Assert.Empty(store.Runs);
-        Assert.False(f.AlleLoeschenKnopf.Flyout!.IsOpen);
+        Assert.False(f.ClearHistoryButton.Flyout!.IsOpen);
     }
 
     [AvaloniaFact]
-    public async Task Export_und_Theme_per_Mausklick_im_Menue()
+    public async Task ExportAndThemeMenusWorkByMouseClick()
     {
         var auswahl = new FakeFilePicker(null) { ExportOrdner = _ordner };
         var settings = new FakeSettings();
@@ -218,15 +218,15 @@ public sealed class HistoryTests : IDisposable
         try
         {
             // Export ▾ → CSV
-            Click(f, f.ExportKnopf);
-            var csv = ((Avalonia.Controls.MenuFlyout)f.ExportKnopf.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().First();
+            Click(f, f.ExportButton);
+            var csv = ((Avalonia.Controls.MenuFlyout)f.ExportButton.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().First();
             Click(f, csv);
             await Wait(() => Directory.GetFiles(_ordner, "*.csv").Length > 0);
             Assert.Single(Directory.GetFiles(_ordner, "*.csv"));
 
             // ◐ → Dark
-            Click(f, f.ThemeKnopf);
-            var dark = ((Avalonia.Controls.MenuFlyout)f.ThemeKnopf.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().Last();
+            Click(f, f.ThemeButton);
+            var dark = ((Avalonia.Controls.MenuFlyout)f.ThemeButton.Flyout!).Items.OfType<Avalonia.Controls.MenuItem>().Last();
             Click(f, dark);
             Assert.Equal(ThemeChoice.Dark, settings.Settings.Theme);
         }
@@ -247,7 +247,7 @@ public sealed class HistoryTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Export_als_csv_json_und_png()
+    public async Task ExportCsvJsonAndPng()
     {
         var auswahl = new FakeFilePicker(null) { ExportOrdner = _ordner };
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: new FileRunner("3.22.1/tcp-bidir.jsonl"), filePicker: auswahl);
@@ -281,7 +281,7 @@ public sealed class HistoryTests : IDisposable
     [InlineData("dark", "de")]
     [InlineData("light", "en")]
     [InlineData("dark", "en")]
-    public async Task Screenshot_mit_Vergleich(string theme, string language)
+    public async Task ScreenshotWithComparison(string theme, string language)
     {
         var settings = new FakeSettings();
         settings.Settings.Language = language;

@@ -38,7 +38,7 @@ public sealed class HistoryAndExportTests : IDisposable
     };
 
     [Fact]
-    public void Verlauf_uebersteht_Neustart()
+    public void HistorySurvivesRestart()
     {
         var lauf = Example();
         new JsonHistoryStore(FilePath).Add(lauf);
@@ -52,7 +52,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Streamwerte_ueberstehen_Neustart()
+    public void StreamMeasurementsSurviveRestart()
     {
         var basis = Example();
         var lauf = new TestResult
@@ -68,7 +68,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Neuester_zuerst_und_begrenzt()
+    public void HistoryIsNewestFirstAndBounded()
     {
         var s = new JsonHistoryStore(FilePath);
         var start = DateTimeOffset.Now;
@@ -81,7 +81,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Entfernen_wird_gespeichert()
+    public void RemovingRunPersists()
     {
         var s = new JsonHistoryStore(FilePath);
         var a = Example();
@@ -93,7 +93,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void AlleEntfernen_wird_gespeichert()
+    public void ClearingHistoryPersists()
     {
         var s = new JsonHistoryStore(FilePath);
         s.Add(Example());
@@ -102,7 +102,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Beschaedigte_Datei_ergibt_leeren_Verlauf()
+    public void DamagedHistoryLoadsEmpty()
     {
         Directory.CreateDirectory(_ordner);
         File.WriteAllText(FilePath, "{ kaputt");
@@ -110,7 +110,7 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Csv_deutsch_mit_Semikolon_und_Komma()
+    public void CsvGermanCultureUsesSemicolonAndComma()
     {
         var csv = Export.ToCsv(Example(), CultureInfo.GetCultureInfo("de-DE"));
         var zeilen = csv.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
@@ -122,14 +122,14 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Csv_englisch_mit_Komma_und_Punkt()
+    public void CsvEnglishCultureUsesCommaAndDot()
     {
         var csv = Export.ToCsv(Example(), CultureInfo.GetCultureInfo("en-US"));
         Assert.Contains("1.001,Senden,905.3,3,,", csv);
     }
 
     [Fact]
-    public void Json_laesst_sich_wieder_einlesen()
+    public void JsonRoundTrips()
     {
         var json = Export.ToJson(Example());
         Assert.Contains("\"Richtung\": \"Empfangen\"", json);
@@ -138,10 +138,10 @@ public sealed class HistoryAndExportTests : IDisposable
     }
 
     [Fact]
-    public void Dateiname_mit_Zeit_und_Host() =>
+    public void FileNameIncludesTimeAndHost() =>
         Assert.Equal("iperf3_2026-12-12_1320_192.0.2.1", Export.FileName(Example()));
 
     [Fact]
-    public void Kurzinfo_beschreibt_Optionen() =>
+    public void OptionsSummaryDescribesConfiguration() =>
         Assert.Equal("TCP · Bidir", Example().OptionsSummary);
 }

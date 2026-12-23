@@ -11,7 +11,7 @@ public class TextParserTests
             .Select(parser.ParseLine).OfType<IperfEvent>().ToList();
 
     [Fact]
-    public void Tcp_316_liefert_drei_Intervalle_und_Ende()
+    public void Tcp316ReportsIntervalsAndSummary()
     {
         var e = Parse(new TextParser(), "3.16/tcp.txt");
 
@@ -29,7 +29,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Udp_316_hat_Jitter_und_Verlust_in_der_Zusammenfassung()
+    public void Udp316ReportsJitterAndLossInSummary()
     {
         var e = Parse(new TextParser(), "3.16/udp.txt");
 
@@ -46,7 +46,7 @@ public class TextParserTests
     [Theory]
     [InlineData("3.16/fehler-nicht-erreichbar.txt", ErrorKind.Unreachable)]
     [InlineData("3.16/fehler-belegt.txt", ErrorKind.ServerBusy)]
-    public void Fehler_316_werden_erkannt(string filePath, ErrorKind kind)
+    public void Recognizes316Errors(string filePath, ErrorKind kind)
     {
         var f = Assert.IsType<ErrorEvent>(Assert.Single(Parse(new TextParser(), filePath)));
         Assert.Equal(kind, f.Kind);
@@ -54,7 +54,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Parallel_nutzt_nur_Summenzeilen()
+    public void ParallelUsesOnlyAggregateLines()
     {
         var p = new TextParser();
         string[] zeilen =
@@ -73,7 +73,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Bidir_trennt_Richtungen()
+    public void BidirectionalSeparatesDirections()
     {
         var p = new TextParser();
         string[] zeilen =
@@ -90,7 +90,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Reverse_markiert_Empfangen()
+    public void ReverseMarksReceive()
     {
         var p = new TextParser();
         p.ParseLine("Reverse mode, remote host 10.0.0.1 is sending");
@@ -102,7 +102,7 @@ public class TextParserTests
     [Theory]
     [InlineData("3.16/tcp-parallel.txt", 68.3e9)]
     [InlineData("3.16/udp-parallel.txt", 20.1e6)]
-    public void Parallel_316_liefert_alle_Intervalle(string filePath, double summeBits)
+    public void Parallel316ReportsAllIntervals(string filePath, double summeBits)
     {
         // Echte Aufnahme mit -P: Die Trennlinie steht hier nach jedem Interval
         var e = Parse(new TextParser(), filePath);
@@ -114,7 +114,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Parallel_bidir_316_liefert_beide_Richtungen_je_Intervall()
+    public void ParallelBidirectional316ReportsBothDirections()
     {
         var e = Parse(new TextParser(), "3.16/tcp-parallel-bidir.txt");
 
@@ -126,7 +126,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Parallel_316_liefert_Werte_je_Stream()
+    public void Parallel316ReportsIndividualStreams()
     {
         var points = Parse(new TextParser(), "3.16/tcp-parallel.txt").OfType<IntervalEvent>().SelectMany(i => i.Points).ToList();
 
@@ -136,7 +136,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Parallel_bidir_316_trennt_Streams_je_Richtung()
+    public void ParallelBidirectional316SeparatesStreamsByDirection()
     {
         var points = Parse(new TextParser(), "3.16/tcp-parallel-bidir.txt").OfType<IntervalEvent>().SelectMany(i => i.Points).ToList();
 
@@ -147,7 +147,7 @@ public class TextParserTests
     }
 
     [Fact]
-    public void Einzelner_Stream_hat_keine_Streamwerte()
+    public void SingleStreamHasNoIndividualStreamValues()
     {
         var points = Parse(new TextParser(), "3.16/tcp.txt").OfType<IntervalEvent>().SelectMany(i => i.Points);
         Assert.All(points, p => Assert.Null(p.StreamBits));

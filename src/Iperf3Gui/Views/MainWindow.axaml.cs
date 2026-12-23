@@ -10,28 +10,25 @@ namespace Iperf3Gui.Views;
 
 public partial class MainWindow : Window
 {
-    /// <summary>Parameterloser Konstruktor für den XAML-Designer.</summary>
+    /// <summary>Parameterless constructor used by the XAML designer.</summary>
     public MainWindow() => InitializeComponent();
 
-    /// <summary>Konstruktor für DI: setzt das ViewModel und startet den iperf3-Check nach dem Öffnen.</summary>
+    /// <summary>Dependency injection constructor that checks iperf3 after opening the window.</summary>
     public MainWindow(MainViewModel viewModel) : this()
     {
         DataContext = viewModel;
         Opened += async (_, _) => await viewModel.Start.CheckAsync();
-        // Laufenden Test beim Schließen terminate, damit kein iperf3-Prozess übrig bleibt
+        // Stop running tests and servers when the window closes.
         Closing += (_, _) => { viewModel.Live.Stop(); viewModel.Server.Stop(); };
 
-        // Diagrammfarben aus den Theme-Ressourcen, auch bei Wechsel zur Laufzeit
+        // Read chart colors from theme resources and refresh after theme changes.
         ApplyChartColors(viewModel);
         ActualThemeVariantChanged += (_, _) => ApplyChartColors(viewModel);
 
         viewModel.ChartAsPng = SaveChart;
     }
 
-    /// <summary>
-    /// Löschen bestätigt: erst löschen, dann Rückfrage schließen. Über eine Command-Bindung ging das
-    /// nicht, weil das Schließen die Bindung im Flyout löst, bevor der Befehl läuft.
-    /// </summary>
+    /// <summary>After confirming deletion, delete the runs before closing the flyout. Closing first would detach the command binding.</summary>
     private async void CopyCommand_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm && Clipboard is { } clipboard)
@@ -42,38 +39,38 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm)
             vm.History.DeleteAllCommand.Execute(null);
-        AlleLoeschenKnopf.Flyout?.Hide();
+        ClearHistoryButton.Flyout?.Hide();
     }
 
-    /// <summary>Rendert die Chart-Karte (ohne Export-Knopf) und speichert sie als PNG.</summary>
+    /// <summary>Render the chart card without the export button and save it as PNG.</summary>
     private void SaveChart(string path)
     {
-        // Hinweis: Mit höherer DPI skaliert das RenderTargetBitmap den Inhalt doppelt, daher 1:1
+        // Render at one-to-one scale to avoid oversized output on high-DPI displays.
         var b = ChartCard.Bounds;
-        using var bild = new RenderTargetBitmap(new PixelSize((int)b.Width, (int)b.Height));
-        ExportKnopf.Opacity = 0;
-        try { bild.Render(ChartCard); }
-        finally { ExportKnopf.Opacity = 1; }
+        using var bitmap = new RenderTargetBitmap(new PixelSize((int)b.Width, (int)b.Height));
+        ExportButton.Opacity = 0;
+        try { bitmap.Render(ChartCard); }
+        finally { ExportButton.Opacity = 1; }
         using var filePath = File.Create(path);
-        bild.Save(filePath, new PngBitmapEncoderOptions());
+        bitmap.Save(filePath, new PngBitmapEncoderOptions());
     }
 
     private void ApplyChartColors(MainViewModel vm)
     {
         vm.Live.SetColors(
-            ReadColor("FarbeSenden"), ReadColor("FarbeEmpfangen"), ReadColor("TextSekundaer"), ReadColor("Trennlinie"),
-            [ReadColor("FarbeVergleich1"), ReadColor("FarbeVergleich2"), ReadColor("FarbeVergleich3")]);
+            ReadColor("SendColor"), ReadColor("ReceiveColor"), ReadColor("SecondaryText"), ReadColor("Divider"),
+            [ReadColor("ComparisonColor1"), ReadColor("ComparisonColor2"), ReadColor("ComparisonColor3")]);
         vm.History.RefreshColors();
     }
 
-    /// <summary>Liest eine ReadColor (Color oder SolidColorBrush) aus den Ressourcen des aktuellen Themes.</summary>
+    /// <summary>Read a color or solid color brush from the current theme.</summary>
     private SKColor ReadColor(string key)
     {
-        this.TryFindResource(key, ActualThemeVariant, out var wert);
-        var c = wert switch
+        this.TryFindResource(key, ActualThemeVariant, out var value);
+        var c = value switch
         {
             Color readColor => readColor,
-            ISolidColorBrush pinsel => pinsel.Color,
+            ISolidColorBrush brush => brush.Color,
             _ => Colors.Gray,
         };
         return new SKColor(c.R, c.G, c.B, c.A);

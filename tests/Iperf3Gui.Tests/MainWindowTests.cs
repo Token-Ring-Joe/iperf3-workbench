@@ -13,7 +13,7 @@ public class MainWindowTests
     private static readonly IperfStatus Ready = new(IperfState.Ready, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
 
     [AvaloniaFact]
-    public void DI_liefert_Hauptfenster_mit_ViewModel()
+    public void DependencyInjectionProvidesWindowAndViewModel()
     {
         using var services = App.ConfigureServices();
         var window = services.GetRequiredService<MainWindow>();
@@ -21,7 +21,7 @@ public class MainWindowTests
     }
 
     [AvaloniaFact]
-    public void Hauptansicht_wird_gerendert()
+    public void MainViewRenders()
     {
         var (window, services) = TestHelper.WindowWith(new FakeLocator(Ready));
         using var _ = services;
@@ -37,11 +37,11 @@ public class MainWindowTests
     [Theory]
     [InlineData(905d, "Mbit/s")]
     [InlineData(0.5d, "Mbit/s")]
-    public void Tooltip_Durchsatz_hat_Einheit(double mbit, string einheit) =>
+    public void ThroughputTooltipShowsUnit(double mbit, string einheit) =>
         Assert.EndsWith(" " + einheit, MainViewModel.FormatMbit(mbit));
 
     [Fact]
-    public void Tooltip_Zeit_hat_Einheit() =>
+    public void TimeTooltipShowsUnit() =>
         Assert.Equal("3 s", MainViewModel.FormatSeconds(3));
 }
 

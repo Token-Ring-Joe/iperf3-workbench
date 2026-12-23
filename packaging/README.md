@@ -1,53 +1,40 @@
-# Builds und Releases über GitHub Actions
+# Building and packaging iperf3 Workbench
 
-`.github/workflows/release.yml` baut die App nur, wenn ein Tag gepusht wird. Pull Requests und normale Pushes lösen keinen Build aus.
+The CI workflow tests each push and pull request on Linux, Windows and macOS. The release workflow publishes self-contained application builds when a version tag is pushed. It also supports manual execution to produce build artifacts without publishing a version.
 
-| Tag (Beispiel) | Ergebnis | Release-Dateien |
-|---|---|---|
-| `v0.1.0` | Release | Windows-Setup, Windows-ZIP (portabel), macOS-ZIPs (Intel + Apple Silicon), Linux-ZIP |
-| `v0.2.0-beta` | Vorabversion (alles mit Bindestrich) | wie oben |
+## Packages
 
-## Release erstellen
+| Target | Output |
+| --- | --- |
+| Linux x64 | ZIP and Debian package |
+| Windows x64 | Inno Setup installer and portable ZIP |
+| macOS Intel | ZIP containing the Intel app bundle |
+| macOS Apple Silicon | ZIP containing the arm64 app bundle |
+
+All packages contain the .NET runtime. iperf3 is installed separately, except that the Debian package declares it as a dependency. Windows uses a community build. macOS users can install iperf3 with Homebrew.
+
+## Local Linux package build
+
+Run from the repository root on Linux with the .NET 10 SDK and dpkg tooling installed:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+dotnet publish src/Iperf3Gui -c Release -r linux-x64 --self-contained true -p:Version=0.1.0 -o publish/Iperf3Gui
+bash packaging/linux/build-deb.sh publish/Iperf3Gui 0.1.0 dist
+dpkg-deb --info dist/iperf3-workbench_0.1.0_amd64.deb
 ```
 
-Ablauf: Der Workflow legt zuerst einen Release-Entwurf an, jede Plattform testet, baut und lädt ihre Dateien direkt in den Entwurf hoch, danach wird er veröffentlicht. Auf GitHub entstehen dabei keine Actions-Artefakte. Zum Schluss löscht der Workflow alle Artefakte dieses und älterer Läufe, damit das Speicherkontingent frei bleibt.
+Install with `sudo apt install ./dist/iperf3-workbench_0.1.0_amd64.deb`.
 
-Ohne Tag (von Hand unter **Actions → Run workflow**) wird nur gebaut, die Dateien liegen dann 3 Tage als „Artifacts“ am Lauf.
+## Release workflow
 
-## Gitea
+A tag such as `v0.1.0` runs the release pipeline. GitHub creates a draft, each platform tests and builds its files, then the final job publishes the release once every build succeeds.
 
-Derselbe Workflow läuft auch auf Gitea (Gitea Actions). Das Release legt er dort über die Gitea-API an statt mit `gh`.
-Hat ein Server für eine Plattform keinen Runner, unter **Einstellungen → Actions → Variablen** die Variable `SKIP_TARGETS` setzen, z. B. `win-x64` (mehrere mit Komma: `win-x64,linux-x64`). Mögliche Werte: `win-x64`, `osx-x64`, `osx-arm64`, `linux-x64`. Ohne Variable wird alles gebaut.
+The Windows installer uses a fixed application ID distinct from the upstream application. It supports per-user and all-user installations. The macOS bundle also uses an independent bundle identifier.
 
-Windows-Runner im Host-Modus (act_runner als Dienst):
-- Auf Gitea nutzt der Workflow `actions/checkout@v4` statt `@v7`, weil `@v7` dort den Zugangs-Token verliert („could not read Username“). Auf GitHub bleibt `@v7`.
-- `C:\Program Files\Git\bin` muss im System-PATH vor `C:\Windows\System32` stehen (sonst findet `shell: bash` die WSL-Bash), danach den Runner-Dienst neu starten.
-- Fehlt `7z`, packt der Workflow die Portable-ZIP mit PowerShell (`Compress-Archive`).
+Windows packages are unsigned. macOS packages receive an ad-hoc signature unless a developer certificate is configured. The initial release has no paid signing certificate or notarization.
 
-## Windows-Setup
+## Optional macOS signing
 
-`packaging/windows/Iperf3Gui.iss` (Inno Setup). Die feste **AppId** erkennt eine vorhandene Installation: Das neue Setup schlägt denselben Ordner vor, schließt die laufende App und ersetzt die alte Version. Die AppId daher nie ändern. Installation geht ohne Adminrechte (nur für den Benutzer) oder mit Adminrechten für alle Benutzer.
+The inherited release workflow supports an Apple Developer ID certificate and notarization if the corresponding repository secrets are provided. See the workflow for the names and handling of those optional credentials. They are unnecessary for the initial unsigned distribution.
 
-Das Setup ist nicht signiert, Windows SmartScreen warnt deshalb beim ersten Start („Weitere Informationen → Trotzdem ausführen“).
-
-## Secrets (Repository → Settings → Secrets and variables → Actions)
-
-Fehlt ein Secret, läuft der Build trotzdem durch und meldet eine Warnung.
-
-### macOS (Signieren + Notarisieren)
-
-Benötigt ein Zertifikat vom Typ **Developer ID Application** (nicht „Apple Distribution“, das ist nur für den App Store).
-
-| Secret | Inhalt |
-|---|---|
-| `MACOS_CERTIFICATE_P12` | Zertifikat mit privatem Schlüssel als .p12, Base64-kodiert |
-| `MACOS_CERTIFICATE_PASSWORD` | Passwort der .p12-Datei |
-| `APPLE_ID` | Apple-ID (E-Mail) des Entwicklerkontos |
-| `APPLE_TEAM_ID` | Team-ID (10 Zeichen) |
-| `APPLE_APP_PASSWORD` | App-spezifisches Passwort von appleid.apple.com |
-
-Ohne Zertifikat wird ad-hoc signiert: Die App startet dann erst nach Rechtsklick → Öffnen (oder `xattr -cr Iperf3Gui.app`).
+The source is distributed under the original GPL-3.0 license.

@@ -14,11 +14,11 @@ public class UnitsTests
     [InlineData(9_960_000d, "9,96 Mbit/s")]
     [InlineData(512_000d, "512 kbit/s")]
     [InlineData(0d, "0,00 bit/s")]
-    public void Rate_waehlt_passende_Einheit(double bits, string erwartet) =>
+    public void RateUsesAppropriateUnit(double bits, string erwartet) =>
         Assert.Equal(erwartet, Units.Rate(bits, De));
 
     [Fact]
-    public void Jitter_und_Verlust() 
+    public void FormatsJitterAndLoss()
     {
         Assert.Equal("1,05 ms", Units.Milliseconds(1.0502, De));
         Assert.Equal("0,3 %", Units.Percent(0.31, De));

@@ -4,7 +4,7 @@
              xmlns:vm="using:Iperf3Gui.ViewModels"
              x:Class="Iperf3Gui.Views.StartOverlay"
              x:DataType="vm:StartViewModel">
-  <!-- Abgedunkelter Hintergrund, darüber eine Karte mit Hinweis und Aktionen -->
+  <!-- Dim the background behind the startup message and actions. -->
   <Panel Background="#99000000">
     <Border MaxWidth="560" Margin="24" Padding="28" CornerRadius="12"
             HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -15,14 +15,14 @@
         <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
 
         <StackPanel Spacing="6" IsVisible="{Binding ShowInstallHint}">
-          <TextBlock Text="{l:T StartInstallieren}" FontWeight="SemiBold" />
+          <TextBlock Text="{l:T StartupInstall}" FontWeight="SemiBold" />
           <SelectableTextBlock Text="{Binding InstallHint}" FontFamily="monospace" Opacity="0.85" />
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
-          <Button Content="{l:T StartErneutPruefen}" Command="{Binding CheckCommand}" />
-          <Button Content="{l:T StartAuswaehlen}" Command="{Binding ChoosePathCommand}" />
-          <Button Content="{l:T StartFortfahren}" Classes="accent"
+          <Button Content="{l:T StartupRetry}" Command="{Binding CheckCommand}" />
+          <Button Content="{l:T StartupSelect}" Command="{Binding ChoosePathCommand}" />
+          <Button Content="{l:T StartupContinue}" Classes="accent"
                   Command="{Binding ContinueCommand}" IsVisible="{Binding CanContinue}" />
         </StackPanel>
       </StackPanel>

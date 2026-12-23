@@ -14,7 +14,7 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public void Speichern_und_Laden()
+    public void SaveAndLoad()
     {
         var s = new JsonSettingsService(FilePath);
         s.Settings.IperfPath = "/usr/bin/iperf3";
@@ -24,11 +24,11 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public void Fehlende_Datei_liefert_Standardwerte() =>
+    public void MissingSettingsFileUsesDefaults() =>
         Assert.Null(new JsonSettingsService(FilePath).Settings.IperfPath);
 
     [Fact]
-    public void Kaputte_Datei_liefert_Standardwerte()
+    public void DamagedSettingsFileUsesDefaults()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         File.WriteAllText(FilePath, "{ kein json");
@@ -36,7 +36,7 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
-    public void Theme_und_Sprache_werden_gespeichert()
+    public void ThemeAndLanguageArePersisted()
     {
         var s = new JsonSettingsService(FilePath);
         s.Settings.Theme = Iperf3Gui.Core.Models.ThemeChoice.Dark;

@@ -32,15 +32,15 @@ public partial class LanguageThemeTests
     [InlineData("en-US", "en")]
     [InlineData("fr-FR", "en")]
     [InlineData("", "en")]
-    public void Erster_Start_waehlt_Sprache_nach_System(string kultur, string erwartet) =>
+    public void FirstStartUsesSystemLanguage(string kultur, string erwartet) =>
         Assert.Equal(erwartet, Localization.LanguageFor(System.Globalization.CultureInfo.GetCultureInfo(kultur)));
 
     [Fact]
-    public void Beide_Sprachen_haben_dieselben_Schluessel() =>
-        Assert.Equal(Localization.Instance.Key("de").Order(), Localization.Instance.Key("en").Order());
+    public void BothLanguagesHaveSameKeys() =>
+        Assert.Equal(Localization.Instance.Keys("de").Order(), Localization.Instance.Keys("en").Order());
 
     [Fact]
-    public void Alle_verwendeten_Schluessel_existieren()
+    public void AllUsedLocalizationKeysExist()
     {
         var ordner = AppOrdner();
         var kern = Path.GetFullPath(Path.Combine(ordner, "..", "Iperf3Gui.Core"));
@@ -55,14 +55,14 @@ public partial class LanguageThemeTests
                 benutzt.Add(m.Groups.Values.Skip(1).First(g => g.Success).Value);
 
         Assert.True(benutzt.Count > 50, $"nur {benutzt.Count} Schlüssel gefunden");
-        Assert.Empty(benutzt.Except(Localization.Instance.Key("de")));
+        Assert.Empty(benutzt.Except(Localization.Instance.Keys("de")));
     }
 
     [Fact]
-    public void Keine_festen_Texte_in_XAML()
+    public void NoHardcodedUiTextInXaml()
     {
         // Erlaubt: Produktname, Protokolle, Sprachkürzel, Exportformate und Symbole
-        string[] erlaubt = ["iperf3", "iperf3 Workbench", "TCP", "UDP", "DE", "EN", "CSV", "JSON", "PNG", "✕", "◐"];
+        string[] erlaubt = ["iperf3", "iperf3 Workbench", "TCP", "UDP", "DE", "EN", "CSV", "JSON", "PNG", "✕", "◐", "⋯"];
         var attribut = new Regex(@"\b(Text|Content|Header|ToolTip\.Tip|PlaceholderText|Title)=""([^""{]+)""");
         var funde = Directory.EnumerateFiles(AppOrdner(), "*.axaml", SearchOption.AllDirectories)
             .Where(f => !f.Contains("/obj/") && !f.Contains("/bin/"))
@@ -73,7 +73,7 @@ public partial class LanguageThemeTests
     }
 
     [AvaloniaFact]
-    public async Task Sprachwechsel_ohne_Neustart()
+    public async Task ChangeLanguageWithoutRestart()
     {
         var settings = new FakeSettings();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings, runner: new FileRunner("3.22.1/tcp.jsonl"));
@@ -83,11 +83,11 @@ public partial class LanguageThemeTests
 
         vm.IsEnglish = true;
         TestHelper.Render();
-        Assert.Equal("Server (host or IP)", f.HostEingabe.PlaceholderText);
+        Assert.Equal("Server (host or IP)", f.HostInput.PlaceholderText);
         Assert.Equal("Ready", vm.Live.StatusText);
         Assert.Equal("Time (s)", vm.Live.XAxes[0].Name);
         Assert.Equal("en", settings.Settings.Language);
-        Assert.True(f.SpracheEn.IsChecked);
+        Assert.True(f.EnglishLanguage.IsChecked);
 
         // Lauf auf Englisch, danach zurück auf Deutsch: Statusmeldung wechselt mit
         vm.Config.Host = "192.0.2.1";
@@ -104,12 +104,12 @@ public partial class LanguageThemeTests
         vm.IsGerman = true;
         TestHelper.Render();
         Assert.StartsWith("Fertig · ", vm.Live.StatusText);
-        Assert.Equal("Server (Host oder IP)", f.HostEingabe.PlaceholderText);
+        Assert.Equal("Server (Host oder IP)", f.HostInput.PlaceholderText);
         Assert.Matches(@"^\d\d\.\d\d\. ", vm.History.Entries[0].Title);
     }
 
     [AvaloniaFact]
-    public void Theme_wechselt_und_wird_gespeichert()
+    public void ThemeChangeIsPersisted()
     {
         var settings = new FakeSettings();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings);
@@ -134,7 +134,7 @@ public partial class LanguageThemeTests
     }
 
     [AvaloniaFact]
-    public void Theme_wechselt_per_Klick_im_Menue()
+    public void ThemeChangesByMenuClick()
     {
         var settings = new FakeSettings();
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings);
@@ -142,8 +142,8 @@ public partial class LanguageThemeTests
         try
         {
             // Menü öffnen und auf „Dark“ click wie ein Nutzer
-            var menue = (Avalonia.Controls.MenuFlyout)f.ThemeKnopf.Flyout!;
-            menue.ShowAt(f.ThemeKnopf);
+            var menue = (Avalonia.Controls.MenuFlyout)f.ThemeButton.Flyout!;
+            menue.ShowAt(f.ThemeButton);
             TestHelper.Render();
             var dark = menue.Items.OfType<Avalonia.Controls.MenuItem>().Last();
             dark.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
@@ -160,7 +160,7 @@ public partial class LanguageThemeTests
     }
 
     [AvaloniaFact]
-    public async Task Screenshot_englisch_dunkel_mit_Menue()
+    public async Task DarkEnglishScreenshotWithMenu()
     {
         var settings = new FakeSettings();
         settings.Settings.Language = "en";
@@ -184,11 +184,11 @@ public partial class LanguageThemeTests
                 await Task.Delay(20);
                 TestHelper.Render(1);
             }
-            f.ThemeKnopf.Flyout!.ShowAt(f.ThemeKnopf);
+            f.ThemeButton.Flyout!.ShowAt(f.ThemeButton);
             TestHelper.Render();
             using var bild = f.CaptureRenderedFrame()!;
             Screenshot.Save(bild, "language-englisch-dark.png");
-            f.ThemeKnopf.Flyout.Hide();
+            f.ThemeButton.Flyout.Hide();
         }
         finally
         {

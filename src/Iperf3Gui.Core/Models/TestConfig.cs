@@ -2,7 +2,7 @@ namespace Iperf3Gui.Core.Models;
 
 public enum Protocol { Tcp, Udp }
 
-/// <summary>Settings eines iperf3-Tests, so wie sie die Oberfläche liefert.</summary>
+/// <summary>Options for an iperf3 test.</summary>
 public sealed record TestConfig
 {
     public string Host { get; init; } = "";
@@ -13,18 +13,18 @@ public sealed record TestConfig
     [System.Text.Json.Serialization.JsonPropertyName("Protokoll")]
     public Protocol Protocol { get; init; } = Protocol.Tcp;
 
-    /// <summary>Server sendet, Client empfängt (<c>-R</c>).</summary>
+    /// <summary>Reverse client test, where the server sends and the client receives (<c>-R</c>).</summary>
     public bool Reverse { get; init; }
 
-    /// <summary>Beide Richtungen gleichzeitig (<c>--bidir</c>).</summary>
+    /// <summary>Test both directions simultaneously (<c>--bidir</c>).</summary>
     [System.Text.Json.Serialization.JsonPropertyName("Bidirektional")]
     public bool Bidirectional { get; init; }
 
-    /// <summary>UDP-Zielrate in Bit/s. iperf3 nimmt ohne Angabe nur 1 Mbit/s, daher vorbelegt.</summary>
+    /// <summary>UDP target rate in bits per second. Use a higher default than the iperf3 default of 1 Mbit/s.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("UdpBitsProSekunde")]
     public long UdpBitsPerSecond { get; init; } = 100_000_000;
 
-    /// <summary>Puffer- bzw. Paketgröße in Byte (<c>-l</c>); <c>null</c> = iperf3-Standard.</summary>
+    /// <summary>Packet or buffer size in bytes (<c>-l</c>); <c>null</c> uses the iperf3 default.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("PaketGroesse")]
     public int? PacketSize { get; init; }
     public string? Dscp { get; init; }

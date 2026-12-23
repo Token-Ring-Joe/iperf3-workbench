@@ -1,117 +1,117 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Karte: abgerundete Fläche mit weichem Schatten -->
-  <Style Selector="Border.karte">
-    <Setter Property="Background" Value="{DynamicResource Karte}" />
+  <!-- Rounded cards with soft shadows. -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource CardColor}" />
     <Setter Property="CornerRadius" Value="14" />
     <Setter Property="Padding" Value="18" />
-    <Setter Property="BoxShadow" Value="{DynamicResource KarteSchatten}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}" />
   </Style>
 
   <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
-  <Style Selector="TextBlock.klein">
+  <Style Selector="TextBlock.small">
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSekundaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
   </Style>
   <Style Selector="TextBlock.number">
     <Setter Property="FontSize" Value="26" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
-  <Style Selector="TextBlock.feldname">
+  <Style Selector="TextBlock.fieldLabel">
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
-  <Style Selector="TextBlock.fehler">
-    <Setter Property="Foreground" Value="{DynamicResource FehlerBrush}" />
+  <Style Selector="TextBlock.error">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
   </Style>
 
-  <!-- Segment-Umschalter (TCP/UDP): zwei RadioButtons als Pillen -->
+  <!-- Segmented radio buttons. -->
   <Style Selector="RadioButton.segment">
     <Setter Property="Template">
       <ControlTemplate>
-        <Border Name="PART_Flaeche" CornerRadius="8" Padding="0,7" Background="Transparent">
+        <Border Name="PART_Surface" CornerRadius="8" Padding="0,7" Background="Transparent">
           <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center"
-                            Foreground="{DynamicResource TextSekundaer}" FontWeight="SemiBold" Name="PART_Text" />
+                            Foreground="{DynamicResource SecondaryText}" FontWeight="SemiBold" Name="PART_Text" />
         </Border>
       </ControlTemplate>
     </Setter>
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
-  <Style Selector="RadioButton.segment:checked /template/ Border#PART_Flaeche">
-    <Setter Property="Background" Value="{DynamicResource Akzent}" />
+  <Style Selector="RadioButton.segment:checked /template/ Border#PART_Surface">
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="RadioButton.segment:checked /template/ ContentPresenter#PART_Text">
-    <Setter Property="Foreground" Value="{DynamicResource AkzentText}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
   </Style>
 
-  <!-- Kompakte Zahlenfelder: rechtsbündig, ohne Pfeilknöpfe -->
-  <Style Selector="NumericUpDown.kompakt">
+  <!-- Right-aligned number fields without spinner buttons. -->
+  <Style Selector="NumericUpDown.compact">
     <Setter Property="ShowButtonSpinner" Value="False" />
     <Setter Property="Width" Value="84" />
     <Setter Property="TextAlignment" Value="Right" />
     <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
-  <!-- Fluent zeichnet das innere Textfeld mit eigener Fläche und eckigem Rahmen: an die Feldfläche angleichen -->
-  <Style Selector="NumericUpDown.kompakt">
+  <!-- Match the Fluent inner text field to the outer field. -->
+  <Style Selector="NumericUpDown.compact">
     <Setter Property="CornerRadius" Value="8" />
   </Style>
-  <Style Selector="NumericUpDown.kompakt /template/ TextBox#PART_TextBox">
+  <Style Selector="NumericUpDown.compact /template/ TextBox#PART_TextBox">
     <Setter Property="CornerRadius" Value="8" />
-    <!-- Fluent setzt Margin -1: der Rahmen läge dann außerhalb des Clips und nur die Ecken wären sichtbar -->
+    <!-- Keep the border inside the clipping region. -->
     <Setter Property="Margin" Value="0" />
   </Style>
 
-  <Style Selector="NumericUpDown.kompakt:disabled">
+  <Style Selector="NumericUpDown.compact:disabled">
     <Setter Property="Opacity" Value="0.45" />
   </Style>
 
-  <!-- Schalter ohne An/Aus-Text, rechts ausgerichtet -->
-  <Style Selector="ToggleSwitch.kompakt">
+  <!-- Compact right-aligned switches without on/off labels. -->
+  <Style Selector="ToggleSwitch.compact">
     <Setter Property="OnContent" Value="" />
     <Setter Property="OffContent" Value="" />
     <Setter Property="HorizontalAlignment" Value="Right" />
     <Setter Property="MinWidth" Value="0" />
   </Style>
 
-  <!-- Textknopf ohne Fläche, z. B. „Erweitert ▾“ -->
+  <!-- Transparent toggle buttons for expandable sections. -->
   <Style Selector="ToggleButton.link">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0,4" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="ToggleButton.link:pointerover /template/ ContentPresenter, ToggleButton.link:checked /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
 
-  <!-- Textknopf in Akzentfarbe (z. B. „Export“) -->
+  <!-- Accent-colored text buttons. -->
   <Style Selector="Button.link">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="4,2" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="Button.link:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
   <Style Selector="Button.link:disabled /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Opacity" Value="0.4" />
   </Style>
 
-  <!-- Verlaufsliste: Einträge ohne Rahmen, Auswahl dezent hinterlegt -->
+  <!-- Borderless history entries with a subtle selection background. -->
   <Style Selector="ListBox.history">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
@@ -122,59 +122,59 @@
     <Setter Property="Margin" Value="0,0,0,2" />
   </Style>
   <Style Selector="ListBox.history ListBoxItem:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
   </Style>
   <Style Selector="ListBox.history ListBoxItem:selected /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
   </Style>
-  <!-- Gesperrtes Häkchen (angezeigter Lauf oder Limit erreicht) deutlich blasser -->
+  <!-- Dim disabled comparison checkboxes. -->
   <Style Selector="ListBox.history CheckBox:disabled">
     <Setter Property="Opacity" Value="0.3" />
   </Style>
   <Style Selector="ListBox.history ListBoxItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
 
-  <!-- Flyouts und Menüs im Kartenstil -->
+  <!-- Card-style flyouts and menus. -->
   <Style Selector="FlyoutPresenter, MenuFlyoutPresenter">
-    <Setter Property="Background" Value="{DynamicResource Karte}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+    <Setter Property="Background" Value="{DynamicResource CardColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Divider}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
   </Style>
 
-  <!-- Knopf für unumkehrbare Aktionen (Löschen) -->
-  <Style Selector="Button.gefahr">
-    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+  <!-- Destructive action button. -->
+  <Style Selector="Button.danger">
+    <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
     <Setter Property="Foreground" Value="White" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="14,6" />
   </Style>
-  <Style Selector="Button.gefahr:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource FehlerBrush}" />
+  <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
     <Setter Property="Foreground" Value="White" />
     <Setter Property="Opacity" Value="0.9" />
   </Style>
 
-  <!-- Knopf auf Feldfläche (z. B. Darstellung) -->
-  <Style Selector="Button.feld">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSekundaer}" />
+  <!-- Neutral field button. -->
+  <Style Selector="Button.field">
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
-  <Style Selector="Button.feld:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Trennlinie}" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+  <Style Selector="Button.field:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Divider}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
 
-  <!-- ===== Dezente Animationen ===== -->
+  <!-- Subtle animations. -->
 
-  <!-- Einblenden: weiches Erscheinen, sobald ein Element sichtbar wird (Erweitert, Overlay) -->
-  <Style Selector=":is(Control).einblenden[IsVisible=true]">
+  <!-- Fade in a control when it becomes visible. -->
+  <Style Selector=":is(Control).fadeIn[IsVisible=true]">
     <Style.Animations>
       <Animation Duration="0:0:0.22" Easing="CubicEaseOut" FillMode="Forward">
         <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
@@ -183,7 +183,7 @@
     </Style.Animations>
   </Style>
 
-  <!-- Neue Einträge im History blenden ein -->
+  <!-- Fade in new history entries. -->
   <Style Selector="ListBox.history ListBoxItem">
     <Style.Animations>
       <Animation Duration="0:0:0.25" Easing="CubicEaseOut" FillMode="Forward">
@@ -193,7 +193,7 @@
     </Style.Animations>
   </Style>
 
-  <!-- Start/Stopp-Knopf in Akzentfarbe, passend zum Theme; wächst beim Überfahren minimal -->
+  <!-- Accent-colored start and stop button with a small hover scale. -->
   <Style Selector="Button.start">
     <Setter Property="RenderTransform" Value="scale(1)" />
     <Setter Property="Transitions">
@@ -201,15 +201,15 @@
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
       </Transitions>
     </Setter>
-    <Setter Property="Background" Value="{DynamicResource Akzent}" />
-    <Setter Property="Foreground" Value="{DynamicResource AkzentText}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="20,10" />
   </Style>
   <Style Selector="Button.start:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource Akzent}" />
-    <Setter Property="Foreground" Value="{DynamicResource AkzentText}" />
+    <Setter Property="Background" Value="{DynamicResource Accent}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
     <Setter Property="Opacity" Value="0.9" />
   </Style>
   <Style Selector="Button.start:pointerover">
@@ -222,63 +222,62 @@
     <Setter Property="Opacity" Value="0.45" />
   </Style>
 
-  <!-- Host-Eingabe ohne Rahmen auf der Feldfläche -->
+  <!-- Borderless host input. -->
   <Style Selector="TextBox.host">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="14,10" />
     <Setter Property="FontSize" Value="16" />
   </Style>
 
-  <!-- Eingabefelder bei Hover/Fokus: Feldfläche behalten, Fokus als Akzentrahmen statt Fluent-Standard
-       (dort Schwarz/Weiß und ein eckiger Rahmen, der in den runden Ecken als helle Points durchscheint) -->
+  <!-- Preserve the field background on hover and focus, using the accent border for focus. -->
   <Style Selector="TextBox.host /template/ Border#PART_BorderElement,
-                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
+                   NumericUpDown.compact /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="TextBox.host /template/ Border#PART_BorderElement">
     <Setter Property="CornerRadius" Value="10" />
   </Style>
-  <Style Selector="NumericUpDown.kompakt /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+  <Style Selector="NumericUpDown.compact /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
     <Setter Property="CornerRadius" Value="8" />
   </Style>
   <Style Selector="TextBox.host:pointerover /template/ Border#PART_BorderElement,
-                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+                   NumericUpDown.compact /template/ TextBox#PART_TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Divider}" />
   </Style>
   <Style Selector="TextBox.host:focus /template/ Border#PART_BorderElement,
-                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Akzent}" />
+                   NumericUpDown.compact /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource FieldColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
-  <!-- Textfarbe bleibt bei Hover/Fokus wie im Ruhezustand -->
+  <!-- Keep text color consistent on hover and focus. -->
   <Style Selector="TextBox.host:focus, TextBox.host:pointerover,
-                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:focus,
-                   NumericUpDown.kompakt /template/ TextBox#PART_TextBox:pointerover">
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+                   NumericUpDown.compact /template/ TextBox#PART_TextBox:focus,
+                   NumericUpDown.compact /template/ TextBox#PART_TextBox:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
 
-  <!-- Tooltip im Kartenstil -->
+  <!-- Card-style tooltips. -->
   <Style Selector="ToolTip">
-    <Setter Property="Background" Value="{DynamicResource Karte}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Trennlinie}" />
+    <Setter Property="Background" Value="{DynamicResource CardColor}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Divider}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="12,8" />
-    <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource PrimaryText}" />
   </Style>
-  <Style Selector="TextBlock.tipp-title">
+  <Style Selector="TextBlock.tooltip-title">
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
+    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
   </Style>
-  <Style Selector="TextBlock.tipp-text">
+  <Style Selector="TextBlock.tooltip-text">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="TextWrapping" Value="Wrap" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSekundaer}" />
+    <Setter Property="Foreground" Value="{DynamicResource SecondaryText}" />
   </Style>
 </Styles>

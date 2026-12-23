@@ -2,45 +2,45 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Sucht ein installiertes iperf3 und prüft dessen Version.</summary>
+/// <summary>Locate the installed iperf3 executable and check its version.</summary>
 public interface IIperfLocator
 {
-    /// <summary>Sucht in der Reihenfolge: gespeicherter Path, PATH, bekannte Ordner.</summary>
+    /// <summary>Search the saved path, PATH and known installation directories in order.</summary>
     Task<IperfStatus> CheckAsync(CancellationToken ct = default);
 
-    /// <summary>Prüft einen vom Nutzer gewählten Path und speichert ihn, wenn er gültig ist.</summary>
+    /// <summary>Verify a user-selected executable before saving its path.</summary>
     Task<IperfStatus> AcceptPathAsync(string path, CancellationToken ct = default);
 }
 
-public sealed class IperfLocator(ISettingsService settings, IProcessStarter prozesse, IEnvironment umgebung) : IIperfLocator
+public sealed class IperfLocator(ISettingsService settings, IProcessStarter processes, IEnvironment environment) : IIperfLocator
 {
     private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(5);
 
-    private string ExecutableName => umgebung.Platform == Platform.Windows ? "iperf3.exe" : "iperf3";
+    private string ExecutableName => environment.Platform == Platform.Windows ? "iperf3.exe" : "iperf3";
 
     public async Task<IperfStatus> CheckAsync(CancellationToken ct = default)
     {
         var saved = settings.Settings.IperfPath;
-        var gespeichertUngueltig = false;
+        var savedInvalid = false;
 
-        // 1) Gespeicherter Path hat Vorrang
+        // 1) The saved path takes precedence.
         if (!string.IsNullOrWhiteSpace(saved))
         {
             var status = await CheckCandidateAsync(saved, ct);
             if (status is not null)
                 return status;
-            gespeichertUngueltig = true;
+            savedInvalid = true;
         }
 
-        // 2) PATH, 3) bekannte Ordner; doppelte Einträge nur einmal prüfen
-        foreach (var kandidat in Candidates().Distinct(PlatformComparison()))
+        // 2) PATH, 3) known directories, with duplicate candidates removed.
+        foreach (var candidate in Candidates().Distinct(PlatformComparison()))
         {
-            var status = await CheckCandidateAsync(kandidat, ct);
+            var status = await CheckCandidateAsync(candidate, ct);
             if (status is not null)
                 return status;
         }
 
-        return new IperfStatus(gespeichertUngueltig ? IperfState.InvalidPath : IperfState.NotFound);
+        return new IperfStatus(savedInvalid ? IperfState.InvalidPath : IperfState.NotFound);
     }
 
     public async Task<IperfStatus> AcceptPathAsync(string path, CancellationToken ct = default)
@@ -54,39 +54,39 @@ public sealed class IperfLocator(ISettingsService settings, IProcessStarter proz
         return status;
     }
 
-    /// <summary>Liefert den Status, wenn under dem Path ein lauffähiges iperf3 liegt, sonst <c>null</c>.</summary>
+    /// <summary>Return the executable status if the candidate is usable, or <c>null</c>.</summary>
     private async Task<IperfStatus?> CheckCandidateAsync(string path, CancellationToken ct)
     {
-        if (!umgebung.FileExists(path))
+        if (!environment.FileExists(path))
             return null;
 
-        var ausgabe = await prozesse.RunAsync(path, "--version", TimeLimit, ct);
-        var version = IperfVersion.Parse(ausgabe?.StdOut) ?? IperfVersion.Parse(ausgabe?.StdErr);
+        var output = await processes.RunAsync(path, "--version", TimeLimit, ct);
+        var version = IperfVersion.Parse(output?.StdOut) ?? IperfVersion.Parse(output?.StdErr);
         if (version is null)
             return null;
 
         var state = version >= IperfVersion.Recommended ? IperfState.Ready : IperfState.Outdated;
-        var help = await prozesse.RunAsync(path, "--help", TimeLimit, ct);
+        var help = await processes.RunAsync(path, "--help", TimeLimit, ct);
         return new IperfStatus(state, path, version)
         {
             Advanced = AdvancedCapabilities.FromHelp((help?.StdOut ?? "") + "\n" + (help?.StdErr ?? ""))
         };
     }
 
-    /// <summary>Alle Candidates aus PATH und den bekannten Ordnern des Betriebssystems.</summary>
+    /// <summary>Candidates from PATH and known operating system directories.</summary>
     private IEnumerable<string> Candidates()
     {
-        var trenner = umgebung.Platform == Platform.Windows ? ';' : ':';
-        var pathOrdner = (umgebung.EnvironmentVariable("PATH") ?? "")
-            .Split(trenner, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var separator = environment.Platform == Platform.Windows ? ';' : ':';
+        var pathDirectories = (environment.EnvironmentVariable("PATH") ?? "")
+            .Split(separator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(o => o.Trim('"'));
 
-        return pathOrdner.Concat(KnownDirectories())
+        return pathDirectories.Concat(KnownDirectories())
             .Where(o => !string.IsNullOrWhiteSpace(o))
             .Select(o => Combine(o, ExecutableName));
     }
 
-    private IEnumerable<string> KnownDirectories() => umgebung.Platform switch
+    private IEnumerable<string> KnownDirectories() => environment.Platform switch
     {
         Platform.Windows =>
         [
@@ -100,17 +100,17 @@ public sealed class IperfLocator(ISettingsService settings, IProcessStarter proz
         _ => ["/usr/bin", "/usr/local/bin", "/snap/bin"],
     };
 
-    /// <summary>Ordner unterhalb einer Umgebungsvariable; leer, wenn die EnvironmentVariable fehlt.</summary>
-    private string Under(string environmentVariable, string unterordner) =>
-        umgebung.EnvironmentVariable(environmentVariable) is { Length: > 0 } basis ? Combine(basis, unterordner) : "";
+    /// <summary>Resolve a subdirectory of an environment variable, or an empty string if absent.</summary>
+    private string Under(string environmentVariable, string subdirectory) =>
+        environment.EnvironmentVariable(environmentVariable) is { Length: > 0 } root ? Combine(root, subdirectory) : "";
 
-    /// <summary>Verbindet Pfade mit dem Trenner der Zielplattform (unabhängig vom Testsystem).</summary>
-    private string Combine(string ordner, string name)
+    /// <summary>Combine paths with the separator of the target platform, independent of the test host.</summary>
+    private string Combine(string directory, string name)
     {
-        var sep = umgebung.Platform == Platform.Windows ? '\\' : '/';
-        return ordner.TrimEnd('/', '\\') + sep + name;
+        var sep = environment.Platform == Platform.Windows ? '\\' : '/';
+        return directory.TrimEnd('/', '\\') + sep + name;
     }
 
     private StringComparer PlatformComparison() =>
-        umgebung.Platform == Platform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        environment.Platform == Platform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 }

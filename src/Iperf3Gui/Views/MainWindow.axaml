@@ -7,40 +7,50 @@
         xmlns:views="using:Iperf3Gui.Views"
         x:Class="Iperf3Gui.Views.MainWindow"
         x:DataType="vm:MainViewModel"
-        Title="{l:T FensterTitel}"
+        Title="{l:T WindowTitle}"
         Icon="avares://Iperf3Gui/Assets/Iperf3Gui.ico"
-        Background="{DynamicResource Hintergrund}"
+        Background="{DynamicResource BackgroundColor}"
         Width="1180" Height="760" MinWidth="900" MinHeight="580">
 
   <Panel>
     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" ColumnDefinitions="280,*" Margin="20">
 
-      <!-- Kopfzeile: Title, Ziel, Language, Darstellung, Start/Stopp -->
-      <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="karte" Padding="14" Margin="0,0,0,16">
+      <!-- Header with mode, target, language, theme and start/stop. -->
+      <Border Grid.Row="0" Grid.ColumnSpan="2" Classes="card" Padding="14" Margin="0,0,0,16">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,12,0" IsEnabled="{Binding CanSwitchMode}">
-            <RadioButton Classes="segment" GroupName="mode" Content="{l:T ClientMode}" IsChecked="{Binding ClientMode}" />
-            <RadioButton Classes="segment" GroupName="mode" Content="{l:T ServerMode}" IsChecked="{Binding ServerMode}" />
+          <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="iperf3" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" />
+            <Border Background="{DynamicResource FieldColor}" CornerRadius="10" Padding="3" IsEnabled="{Binding CanSwitchMode}">
+              <UniformGrid Columns="2" Width="128">
+                <RadioButton Classes="segment" GroupName="mode" Content="{l:T ClientMode}" IsChecked="{Binding ClientMode}" />
+                <RadioButton Classes="segment" GroupName="mode" Content="{l:T ServerMode}" IsChecked="{Binding ServerMode}" />
+              </UniformGrid>
+            </Border>
           </StackPanel>
-          <TextBox x:Name="HostEingabe" Grid.Column="1" Classes="host" Text="{Binding Config.Host}"
-                   PlaceholderText="{l:T HostPlatzhalter}" IsEnabled="{Binding Config.IsEditable}" IsVisible="{Binding ClientMode}" />
-          <Grid Grid.Column="1" ColumnDefinitions="*,100" IsVisible="{Binding ServerMode}" IsEnabled="{Binding !Server.IsRunning}">
-            <TextBox Classes="host" Text="{Binding Server.Address}" PlaceholderText="{l:T ServerBindHint}" />
-            <NumericUpDown Grid.Column="1" Margin="6,0,0,0" Value="{Binding Server.Port}" Minimum="1" Maximum="65535" FormatString="0" />
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" IsVisible="{Binding ClientMode}" IsEnabled="{Binding Config.IsEditable}">
+            <TextBox x:Name="HostInput" Classes="host" Text="{Binding Config.Host}"
+                     PlaceholderText="{l:T HostPlaceholder}" />
+            <NumericUpDown Grid.Column="1" Classes="compact" Margin="8,0,0,0" Value="{Binding Config.Port}"
+                           Minimum="1" Maximum="65535" FormatString="0" ToolTip.Tip="{l:T Port}" />
           </Grid>
-          <!-- Language als kleiner Segment-Umschalter -->
-          <Border Grid.Column="2" Background="{DynamicResource KarteFeld}" CornerRadius="10" Padding="3"
-                  Margin="12,0,0,0" VerticalAlignment="Stretch" ToolTip.Tip="{l:T SpracheTipp}">
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" IsVisible="{Binding ServerMode}" IsEnabled="{Binding !Server.IsRunning}">
+            <TextBox Classes="host" Text="{Binding Server.Address}" PlaceholderText="{l:T ServerBindHint}" />
+            <NumericUpDown Grid.Column="1" Classes="compact" Margin="8,0,0,0" Value="{Binding Server.Port}"
+                           Minimum="1" Maximum="65535" FormatString="0" ToolTip.Tip="{l:T Port}" />
+          </Grid>
+          <!-- Language selector. -->
+          <Border Grid.Column="2" Background="{DynamicResource FieldColor}" CornerRadius="10" Padding="3"
+                  Margin="12,0,0,0" VerticalAlignment="Stretch" ToolTip.Tip="{l:T LanguageTooltip}">
             <UniformGrid Columns="2" Width="84">
-              <RadioButton x:Name="SpracheDe" Classes="segment" GroupName="language" Content="DE" IsChecked="{Binding IsGerman}" />
-              <RadioButton x:Name="SpracheEn" Classes="segment" GroupName="language" Content="EN" IsChecked="{Binding IsEnglish}" />
+              <RadioButton x:Name="GermanLanguage" Classes="segment" GroupName="language" Content="DE" IsChecked="{Binding IsGerman}" />
+              <RadioButton x:Name="EnglishLanguage" Classes="segment" GroupName="language" Content="EN" IsChecked="{Binding IsEnglish}" />
             </UniformGrid>
           </Border>
-          <!-- Darstellung: System, Light, Dark -->
-          <Button x:Name="ThemeKnopf" Grid.Column="3" Classes="feld" Content="◐" FontSize="18" Margin="8,0,0,0"
-                  Width="44" VerticalAlignment="Stretch" ToolTip.Tip="{l:T ThemeTipp}">
+          <!-- Theme selection. -->
+          <Button x:Name="ThemeButton" Grid.Column="3" Classes="field" Content="◐" FontSize="18" Margin="8,0,0,0"
+                  Width="44" VerticalAlignment="Stretch" ToolTip.Tip="{l:T ThemeTooltip}">
             <Button.Flyout>
-              <!-- Klick setzt das Theme über den Befehl; IsChecked zeigt nur den State an -->
+              <!-- Commands change the theme; checked states reflect the current preference. -->
               <MenuFlyout Placement="BottomEdgeAlignedRight">
                 <MenuItem Header="{l:T ThemeSystem}" ToggleType="Radio" GroupName="theme" IsChecked="{Binding ThemeSystem, Mode=OneWay}"
                           Command="{Binding SetThemeCommand}" CommandParameter="{x:Static core:ThemeChoice.System}" />
@@ -51,7 +61,7 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
-          <Button x:Name="StartStopKnopf" Grid.Column="4" Classes="start" Margin="12,0,0,0" MinWidth="120"
+          <Button x:Name="StartStopButton" Grid.Column="4" Classes="start" Margin="12,0,0,0" MinWidth="120"
                   HorizontalContentAlignment="Center" FontSize="16"
                   Content="{Binding Live.StartStopText}" Command="{Binding Live.StartStopCommand}" IsVisible="{Binding ClientMode}" />
           <Button Grid.Column="4" Classes="start" Margin="12,0,0,0" MinWidth="120" HorizontalContentAlignment="Center"
@@ -59,150 +69,158 @@
         </Grid>
       </Border>
 
-      <!-- Linke Spalte: Karte „Test“ oben, „History“ füllt den Rest -->
+      <!-- Test controls above run history. -->
       <Grid Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" RowDefinitions="Auto,*" Margin="0,0,16,0">
-      <Border Classes="karte" Margin="0,0,0,16" IsVisible="{Binding ClientMode}">
+      <Border Classes="card" Margin="0,0,0,16" IsVisible="{Binding ClientMode}">
         <ScrollViewer MaxHeight="430">
           <StackPanel Spacing="14" IsEnabled="{Binding Config.IsEditable}">
-            <TextBlock Classes="title" Text="{l:T TestTitel}" />
-            <StackPanel Spacing="5">
+            <TextBlock Classes="title" Text="{l:T TestTitle}" />
+            <Grid ColumnDefinitions="*,Auto">
               <ComboBox ItemsSource="{Binding Profiles.Names}" SelectedItem="{Binding Profiles.Selected}"
-                        PlaceholderText="{l:T ProfileSelect}" HorizontalAlignment="Stretch" />
-              <TextBox Text="{Binding Profiles.Name}" PlaceholderText="{l:T ProfileName}" />
-              <Grid ColumnDefinitions="*,*,*">
-                <Button Content="{l:T ProfileSave}" Command="{Binding Profiles.SaveProfileCommand}" />
-                <Button Grid.Column="1" Content="{l:T ProfileRename}" Command="{Binding Profiles.RenameProfileCommand}" />
-                <Button Grid.Column="2" Content="{l:T Delete}" Command="{Binding Profiles.DeleteProfileCommand}" />
-              </Grid>
-              <TextBlock Classes="klein" Text="{Binding Profiles.Message}" TextWrapping="Wrap" />
-            </StackPanel>
+                        PlaceholderText="{l:T ProfileSelect}" HorizontalAlignment="Stretch"
+                        Background="{DynamicResource FieldColor}" BorderThickness="0" CornerRadius="8" />
+              <Button Grid.Column="1" Classes="field" Content="⋯" Margin="6,0,0,0"
+                      ToolTip.Tip="{l:T ProfileManage}">
+                <Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="8" Width="230">
+                      <TextBox Classes="host" Text="{Binding Profiles.Name}" PlaceholderText="{l:T ProfileName}" />
+                      <Grid ColumnDefinitions="*,*,*">
+                        <Button Classes="field" Content="{l:T ProfileSave}" Command="{Binding Profiles.SaveProfileCommand}" />
+                        <Button Grid.Column="1" Classes="field" Content="{l:T ProfileRename}" Command="{Binding Profiles.RenameProfileCommand}" />
+                        <Button Grid.Column="2" Classes="link" Content="{l:T Delete}" Command="{Binding Profiles.DeleteProfileCommand}" />
+                      </Grid>
+                      <TextBlock Classes="small" Text="{Binding Profiles.Message}" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </Grid>
 
-            <!-- TCP/UDP als Segment-Umschalter -->
-            <Border Background="{DynamicResource KarteFeld}" CornerRadius="10" Padding="3">
+            <!-- TCP/UDP selector. -->
+            <Border Background="{DynamicResource FieldColor}" CornerRadius="10" Padding="3">
               <UniformGrid Columns="2">
                 <RadioButton Classes="segment" GroupName="proto" Content="TCP" IsChecked="{Binding Config.IsTcp}" />
-                <RadioButton x:Name="UdpWahl" Classes="segment" GroupName="proto" Content="UDP" IsChecked="{Binding Config.IsUdp}" />
+                <RadioButton x:Name="UdpOption" Classes="segment" GroupName="proto" Content="UDP" IsChecked="{Binding Config.IsUdp}" />
               </UniformGrid>
             </Border>
 
             <Grid ColumnDefinitions="*,Auto,50">
-              <TextBlock Classes="feldname" Text="{l:T Duration}" />
-              <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Duration}" Minimum="1" Maximum="86400" FormatString="0" />
-              <TextBlock Grid.Column="2" Classes="klein" Text="{l:T EinheitSekunden}" VerticalAlignment="Center" Margin="8,0,0,0" />
+              <TextBlock Classes="fieldLabel" Text="{l:T Duration}" />
+              <NumericUpDown Grid.Column="1" Classes="compact" Value="{Binding Config.Duration}" Minimum="1" Maximum="86400" FormatString="0" />
+              <TextBlock Grid.Column="2" Classes="small" Text="{l:T UnitSeconds}" VerticalAlignment="Center" Margin="8,0,0,0" />
             </Grid>
 
             <Grid ColumnDefinitions="*,Auto,50">
-              <TextBlock Classes="feldname" Text="{l:T Streams}" />
-              <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
+              <TextBlock Classes="fieldLabel" Text="{l:T Streams}" />
+              <NumericUpDown Grid.Column="1" Classes="compact" Value="{Binding Config.Streams}" Minimum="1" Maximum="128" FormatString="0" />
             </Grid>
-            <TextBlock x:Name="AggregateOnlyHint" Classes="klein einblenden" Margin="0,-6,0,0" TextWrapping="Wrap"
-                       Text="{l:T StreamsNurSumme}" IsVisible="{Binding Config.AggregateOnlyHint}" />
+            <TextBlock x:Name="AggregateOnlyHint" Classes="small fadeIn" Margin="0,-6,0,0" TextWrapping="Wrap"
+                       Text="{l:T AggregateOnly}" IsVisible="{Binding Config.AggregateOnlyHint}" />
 
-            <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
+            <Rectangle Height="1" Fill="{DynamicResource Divider}" />
 
             <Grid ColumnDefinitions="*,Auto">
               <StackPanel>
-                <TextBlock Classes="feldname" Text="{l:T ReverseTitel}" />
-                <TextBlock Classes="klein" Text="{l:T ReverseInfo}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T ReverseTitle}" />
+                <TextBlock Classes="small" Text="{l:T ReverseDescription}" />
               </StackPanel>
-              <ToggleSwitch Grid.Column="1" Classes="kompakt" IsChecked="{Binding Config.Reverse}" />
+              <ToggleSwitch Grid.Column="1" Classes="compact" IsChecked="{Binding Config.Reverse}" />
             </Grid>
 
             <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding Config.BidirAvailable}">
               <StackPanel>
-                <TextBlock Classes="feldname" Text="{l:T BidirTitel}" />
-                <TextBlock Classes="klein" Text="{l:T BidirInfo}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T BidirTitle}" />
+                <TextBlock Classes="small" Text="{l:T BidirDescription}" />
               </StackPanel>
-              <ToggleSwitch Grid.Column="1" Classes="kompakt" IsChecked="{Binding Config.Bidirectional}" />
+              <ToggleSwitch Grid.Column="1" Classes="compact" IsChecked="{Binding Config.Bidirectional}" />
             </Grid>
 
-            <Rectangle Height="1" Fill="{DynamicResource Trennlinie}" />
+            <Rectangle Height="1" Fill="{DynamicResource Divider}" />
 
-            <!-- Erweitert: klappt bei Bedarf auf -->
-            <ToggleButton x:Name="ErweitertKnopf" Classes="link" Content="{l:T Erweitert}" />
-            <StackPanel Classes="einblenden" Spacing="12" IsVisible="{Binding #ErweitertKnopf.IsChecked}">
-              <Grid ColumnDefinitions="*,Auto,50">
-                <TextBlock Classes="feldname" Text="{l:T Port}" />
-                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.Port}" Minimum="1" Maximum="65535" FormatString="0" />
-              </Grid>
+            <!-- Advanced settings expand on demand. -->
+            <ToggleButton x:Name="AdvancedButton" Classes="link" Content="{l:T Advanced}" />
+            <StackPanel Classes="fadeIn" Spacing="12" IsVisible="{Binding #AdvancedButton.IsChecked}">
               <Grid ColumnDefinitions="*,Auto,50" IsEnabled="{Binding Config.IsUdp}">
-                <TextBlock Classes="feldname" Text="{l:T UdpRate}" />
-                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.UdpMbit}" Minimum="0.001" Maximum="100000" />
-                <TextBlock Grid.Column="2" Classes="klein" Text="{l:T EinheitMbit}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Classes="fieldLabel" Text="{l:T UdpRate}" />
+                <NumericUpDown Grid.Column="1" Classes="compact" Value="{Binding Config.UdpMbit}" Minimum="0.001" Maximum="100000" />
+                <TextBlock Grid.Column="2" Classes="small" Text="{l:T UnitMbit}" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
               <Grid ColumnDefinitions="*,Auto,50">
-                <TextBlock Classes="feldname" Text="{l:T Paketgroesse}" />
-                <NumericUpDown Grid.Column="1" Classes="kompakt" Value="{Binding Config.PacketSize}" Minimum="1" Maximum="1048576"
-                               FormatString="0" PlaceholderText="{l:T StandardKurz}" />
-                <TextBlock Grid.Column="2" Classes="klein" Text="{l:T EinheitByte}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <TextBlock Classes="fieldLabel" Text="{l:T PacketSizeLabel}" />
+                <NumericUpDown Grid.Column="1" Classes="compact" Value="{Binding Config.PacketSize}" Minimum="1" Maximum="1048576"
+                               FormatString="0" PlaceholderText="{l:T DefaultShort}" />
+                <TextBlock Grid.Column="2" Classes="small" Text="{l:T UnitBytes}" VerticalAlignment="Center" Margin="8,0,0,0" />
               </Grid>
-              <TextBlock Classes="klein" Text="{l:T UnsupportedOptions}" TextWrapping="Wrap" IsVisible="{Binding Config.UnsupportedOptions}" />
+              <TextBlock Classes="small" Text="{l:T UnsupportedOptions}" TextWrapping="Wrap" IsVisible="{Binding Config.UnsupportedOptions}" />
               <StackPanel IsEnabled="{Binding Config.DscpAvailable}">
-                <TextBlock Classes="feldname" Text="{l:T DscpLabel}" />
-                <TextBox Text="{Binding Config.Dscp}" PlaceholderText="{l:T DscpHint}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T DscpLabel}" />
+                <TextBox Classes="host" Text="{Binding Config.Dscp}" PlaceholderText="{l:T DscpHint}" />
               </StackPanel>
               <StackPanel IsEnabled="{Binding Config.MssAvailable}">
-                <TextBlock Classes="feldname" Text="{l:T MssLabel}" />
-                <NumericUpDown Value="{Binding Config.Mss}" Minimum="1" Maximum="9216" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T MssLabel}" />
+                <NumericUpDown Value="{Binding Config.Mss}" Minimum="1" Maximum="9216" FormatString="0" PlaceholderText="{l:T DefaultShort}" />
               </StackPanel>
               <StackPanel IsEnabled="{Binding Config.WindowAvailable}">
-                <TextBlock Classes="feldname" Text="{l:T WindowLabel}" />
-                <NumericUpDown Value="{Binding Config.WindowBytes}" Minimum="1" Maximum="2147483647" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T WindowLabel}" />
+                <NumericUpDown Value="{Binding Config.WindowBytes}" Minimum="1" Maximum="2147483647" FormatString="0" PlaceholderText="{l:T DefaultShort}" />
               </StackPanel>
               <StackPanel IsEnabled="{Binding Config.OmitAvailable}">
-                <TextBlock Classes="feldname" Text="{l:T OmitLabel}" />
-                <NumericUpDown Value="{Binding Config.OmitSeconds}" Minimum="0" Maximum="60" FormatString="0" PlaceholderText="{l:T StandardKurz}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T OmitLabel}" />
+                <NumericUpDown Value="{Binding Config.OmitSeconds}" Minimum="0" Maximum="60" FormatString="0" PlaceholderText="{l:T DefaultShort}" />
               </StackPanel>
               <StackPanel IsEnabled="{Binding Config.BindAvailable}">
-                <TextBlock Classes="feldname" Text="{l:T BindLabel}" />
-                <TextBox Text="{Binding Config.BindAddress}" PlaceholderText="{l:T StandardKurz}" />
+                <TextBlock Classes="fieldLabel" Text="{l:T BindLabel}" />
+                <TextBox Classes="host" Text="{Binding Config.BindAddress}" PlaceholderText="{l:T DefaultShort}" />
               </StackPanel>
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Border>
 
-      <Border Classes="karte" Margin="0,0,0,16" IsVisible="{Binding ServerMode}">
+      <Border Classes="card" Margin="0,0,0,16" IsVisible="{Binding ServerMode}">
         <StackPanel Spacing="8">
           <TextBlock Classes="title" Text="{l:T ServerMode}" />
           <TextBlock Text="{Binding Server.Status}" TextWrapping="Wrap" />
-          <TextBlock Classes="klein" Text="{l:T ServerTextOnly}" TextWrapping="Wrap" IsVisible="{Binding Server.TextOnly}" />
-          <TextBlock Classes="klein" Text="{Binding Server.CompletedTestsText}" IsVisible="{Binding !Server.TextOnly}" />
-          <TextBox Text="{Binding Server.Output, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="250" FontFamily="monospace" FontSize="11" />
+          <TextBlock Classes="small" Text="{l:T ServerTextOnly}" TextWrapping="Wrap" IsVisible="{Binding Server.TextOnly}" />
+          <TextBlock Classes="small" Text="{Binding Server.CompletedTestsText}" IsVisible="{Binding !Server.TextOnly}" />
+          <CheckBox Content="{l:T ServerOutput}" IsChecked="{Binding Server.ShowOutput}" />
+          <TextBox Text="{Binding Server.Output, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                   IsVisible="{Binding Server.ShowOutput}" MaxHeight="250" FontFamily="monospace" FontSize="11" />
         </StackPanel>
       </Border>
 
-      <!-- Karte „History“: Klick zeigt den Lauf, Häkchen legt ihn zum Vergleich ins Chart -->
-      <Border Grid.Row="1" Classes="karte" Padding="10,14" MinHeight="120">
+      <!-- Select a history run or compare it on the chart. -->
+      <Border Grid.Row="1" Classes="card" Padding="10,14" MinHeight="120">
         <Grid RowDefinitions="Auto,*">
           <Grid ColumnDefinitions="*,Auto" Margin="8,0,0,8">
-            <TextBlock Classes="title" Text="{l:T VerlaufTitel}" VerticalAlignment="Center" />
-            <!-- Alle löschen mit kurzer Rückfrage -->
-            <Button x:Name="AlleLoeschenKnopf" Grid.Column="1" Classes="link" Content="{l:T VerlaufAlleLoeschen}" FontSize="12"
+            <TextBlock Classes="title" Text="{l:T HistoryTitle}" VerticalAlignment="Center" />
+            <!-- Confirm before clearing the complete history. -->
+            <Button x:Name="ClearHistoryButton" Grid.Column="1" Classes="link" Content="{l:T ClearHistory}" FontSize="12"
                     Margin="0,-4" IsVisible="{Binding !History.IsEmpty}" IsEnabled="{Binding !Live.IsRunning}">
               <Button.Flyout>
                 <Flyout Placement="BottomEdgeAlignedRight">
                   <StackPanel Spacing="10" MaxWidth="200">
-                    <TextBlock Text="{l:T VerlaufFrage}" FontWeight="SemiBold" />
-                    <Button x:Name="AlleLoeschenBestaetigen" Classes="gefahr" Content="{l:T Delete}" Click="DeleteAll_Click" />
+                    <TextBlock Text="{l:T ConfirmClearHistory}" FontWeight="SemiBold" />
+                    <Button x:Name="ConfirmClearHistory" Classes="danger" Content="{l:T Delete}" Click="DeleteAll_Click" />
                   </StackPanel>
                 </Flyout>
               </Button.Flyout>
             </Button>
           </Grid>
-          <TextBlock Grid.Row="1" Classes="klein" Margin="8,0" Text="{l:T VerlaufLeer}"
+          <TextBlock Grid.Row="1" Classes="small" Margin="8,0" Text="{l:T EmptyHistory}"
                      IsVisible="{Binding History.IsEmpty}" />
-          <ListBox x:Name="VerlaufListe" Grid.Row="1" Classes="history"
+          <ListBox x:Name="HistoryList" Grid.Row="1" Classes="history"
                    ItemsSource="{Binding History.Entries}" SelectedItem="{Binding History.Selected}"
                    IsEnabled="{Binding !Live.IsRunning}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:HistoryEntry">
-                <!-- Feste erste Spalte, damit ausgeblendete Häkchen die Texte nicht verschieben -->
+                <!-- Reserve the checkbox column so history text stays aligned. -->
                 <Grid ColumnDefinitions="28,*,Auto">
                   <CheckBox IsChecked="{Binding IsCompared}" IsEnabled="{Binding CanCompare}"
                             IsVisible="{Binding !IsDisplayed}"
                             MinWidth="0" Padding="0" VerticalAlignment="Center"
-                            ToolTip.Tip="{l:T VerlaufVergleichen}"
+                            ToolTip.Tip="{l:T CompareRun}"
                             ToolTip.ShowOnDisabled="True" />
                   <StackPanel Grid.Column="1" Spacing="1">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -210,10 +228,10 @@
                                IsVisible="{Binding IsCompared}" />
                       <TextBlock Text="{Binding Title}" FontSize="13" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <TextBlock Classes="klein" FontSize="11" Text="{Binding Info}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="small" FontSize="11" Text="{Binding Info}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
                   <Button Grid.Column="2" Classes="link" Content="✕" FontSize="11" VerticalAlignment="Center"
-                          Foreground="{DynamicResource TextSekundaer}" ToolTip.Tip="{l:T Delete}"
+                          Foreground="{DynamicResource SecondaryText}" ToolTip.Tip="{l:T Delete}"
                           Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).History.DeleteCommand}"
                           CommandParameter="{Binding}" />
                 </Grid>
@@ -224,99 +242,99 @@
       </Border>
       </Grid>
 
-      <!-- Kennzahlen als Kacheln; beim Überfahren erscheint ein Tooltip an der Maus -->
+      <!-- Metric cards with contextual tooltips. -->
       <UniformGrid Grid.Row="1" Grid.Column="1" Rows="1" Margin="0,0,0,16">
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ShowSend}">
+        <Border Classes="card" Margin="0,0,12,0" IsVisible="{Binding Live.ShowSend}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Classes="tipp-title" Text="{l:T Send}" />
-              <TextBlock Classes="tipp-text" Text="{l:T TippSenden}" />
+              <TextBlock Classes="tooltip-title" Text="{l:T Send}" />
+              <TextBlock Classes="tooltip-text" Text="{l:T SendTooltip}" />
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <Ellipse Width="8" Height="8" Fill="{DynamicResource SendenBrush}" VerticalAlignment="Center" />
-              <TextBlock Classes="klein" Text="{l:T Send}" />
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource SendBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="small" Text="{l:T Send}" />
             </StackPanel>
-            <TextBlock Classes="number" x:Name="SendenWert" Text="{Binding Live.CurrentSend}" />
-            <TextBlock Classes="klein" Text="{Binding Live.AverageSend, StringFormat='Ø {0}'}" />
+            <TextBlock Classes="number" x:Name="SendValue" Text="{Binding Live.CurrentSend}" />
+            <TextBlock Classes="small" Text="{Binding Live.AverageSend, StringFormat='Ø {0}'}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.ShowReceive}">
+        <Border Classes="card" Margin="0,0,12,0" IsVisible="{Binding Live.ShowReceive}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Classes="tipp-title" Text="{l:T Receive}" />
-              <TextBlock Classes="tipp-text" Text="{l:T TippEmpfangen}" />
+              <TextBlock Classes="tooltip-title" Text="{l:T Receive}" />
+              <TextBlock Classes="tooltip-text" Text="{l:T ReceiveTooltip}" />
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
-              <TextBlock Classes="klein" Text="{l:T Receive}" />
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource ReceiveBrush}" VerticalAlignment="Center" />
+              <TextBlock Classes="small" Text="{l:T Receive}" />
             </StackPanel>
             <TextBlock Classes="number" Text="{Binding Live.CurrentReceive}" />
-            <TextBlock Classes="klein" Text="{Binding Live.AverageReceive, StringFormat='Ø {0}'}" />
+            <TextBlock Classes="small" Text="{Binding Live.AverageReceive, StringFormat='Ø {0}'}" />
           </StackPanel>
         </Border>
-        <Border x:Name="RetransmitKachel" Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border x:Name="RetransmitCard" Classes="card" Margin="0,0,12,0" IsVisible="{Binding Live.Retransmits, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Classes="tipp-title" Text="{l:T Retransmits}" />
-              <TextBlock Classes="tipp-text" Text="{l:T TippRetransmits}" />
+              <TextBlock Classes="tooltip-title" Text="{l:T Retransmits}" />
+              <TextBlock Classes="tooltip-text" Text="{l:T RetransmitsTooltip}" />
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="2">
-            <TextBlock Classes="klein" Text="{l:T Retransmits}" />
+            <TextBlock Classes="small" Text="{l:T Retransmits}" />
             <TextBlock Classes="number" Text="{Binding Live.Retransmits}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" Margin="0,0,12,0" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" Margin="0,0,12,0" IsVisible="{Binding Live.Jitter, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Classes="tipp-title" Text="{l:T Jitter}" />
-              <TextBlock Classes="tipp-text" Text="{l:T TippJitter}" />
+              <TextBlock Classes="tooltip-title" Text="{l:T Jitter}" />
+              <TextBlock Classes="tooltip-text" Text="{l:T JitterTooltip}" />
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="2">
-            <TextBlock Classes="klein" Text="{l:T Jitter}" />
+            <TextBlock Classes="small" Text="{l:T Jitter}" />
             <TextBlock Classes="number" Text="{Binding Live.Jitter}" />
           </StackPanel>
         </Border>
-        <Border Classes="karte" IsVisible="{Binding Live.Loss, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Border Classes="card" IsVisible="{Binding Live.Loss, Converter={x:Static ObjectConverters.IsNotNull}}">
           <ToolTip.Tip>
             <StackPanel Spacing="2" MaxWidth="220">
-              <TextBlock Classes="tipp-title" Text="{l:T Loss}" />
-              <TextBlock Classes="tipp-text" Text="{l:T TippVerlust}" />
+              <TextBlock Classes="tooltip-title" Text="{l:T Loss}" />
+              <TextBlock Classes="tooltip-text" Text="{l:T LossTooltip}" />
             </StackPanel>
           </ToolTip.Tip>
           <StackPanel Spacing="2">
-            <TextBlock Classes="klein" Text="{l:T Loss}" />
+            <TextBlock Classes="small" Text="{l:T Loss}" />
             <TextBlock Classes="number" Text="{Binding Live.Loss}" />
           </StackPanel>
         </Border>
       </UniformGrid>
 
-      <!-- Chart-Karte -->
-      <Border x:Name="ChartCard" Grid.Row="2" Grid.Column="1" Classes="karte">
+      <!-- Throughput chart. -->
+      <Border x:Name="ChartCard" Grid.Row="2" Grid.Column="1" Classes="card">
         <Grid RowDefinitions="Auto,Auto,*">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="title" Text="{l:T Durchsatz}" />
+            <TextBlock Classes="title" Text="{l:T Throughput}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16">
               <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Live.ShowSend}">
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource SendenBrush}" VerticalAlignment="Center" />
-                <TextBlock Classes="klein" Text="{l:T Send}" />
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource SendBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="{l:T Send}" />
               </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Live.ShowReceive}">
-                <Ellipse Width="8" Height="8" Fill="{DynamicResource EmpfangenBrush}" VerticalAlignment="Center" />
-                <TextBlock Classes="klein" Text="{l:T Receive}" />
+                <Ellipse Width="8" Height="8" Fill="{DynamicResource ReceiveBrush}" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="{l:T Receive}" />
               </StackPanel>
-              <!-- Einzellinien je Stream ein-/ausblenden -->
-              <CheckBox x:Name="StreamsSchalter" Content="{l:T Streams}" FontSize="12" MinHeight="0" Margin="0,-6"
-                        Foreground="{DynamicResource TextSekundaer}"
+              <!-- Toggle per-stream lines. -->
+              <CheckBox x:Name="StreamsToggle" Content="{l:T Streams}" FontSize="12" MinHeight="0" Margin="0,-6"
+                        Foreground="{DynamicResource SecondaryText}"
                         IsChecked="{Binding Live.ShowStreams}" IsVisible="{Binding Live.HasStreams}"
-                        ToolTip.Tip="{l:T StreamsTipp}" />
-              <!-- Export des angezeigten Laufs -->
-              <Button x:Name="ExportKnopf" Classes="link" Content="{l:T Export}" FontSize="12" Margin="8,-4,0,-4"
+                        ToolTip.Tip="{l:T StreamsTooltip}" />
+              <!-- Export the selected run. -->
+              <Button x:Name="ExportButton" Classes="link" Content="{l:T Export}" FontSize="12" Margin="8,-4,0,-4"
                       IsEnabled="{Binding ExportAvailable}">
                 <Button.Flyout>
                   <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -329,7 +347,7 @@
             </StackPanel>
           </Grid>
           <ProgressBar Grid.Row="1" Height="3" MinHeight="3" Margin="0,10,0,0"
-                       Foreground="{DynamicResource Akzent}" Background="{DynamicResource Trennlinie}"
+                       Foreground="{DynamicResource Accent}" Background="{DynamicResource Divider}"
                        Value="{Binding Live.Progress}" IsVisible="{Binding Live.IsRunning}" />
           <lvc:CartesianChart Grid.Row="2" x:Name="Chart" Margin="0,8,0,0"
                               Series="{Binding Live.Series}"
@@ -339,23 +357,24 @@
       </Border>
 
       <Grid Grid.Row="3" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,10,4,0">
-        <TextBox Text="{Binding CommandLine, Mode=OneWay}" IsReadOnly="True" FontFamily="monospace" FontSize="12" />
-        <Button Grid.Column="1" Margin="8,0,0,0" Content="{l:T CopyCommand}" Click="CopyCommand_Click" />
+        <TextBox Text="{Binding CommandLine, Mode=OneWay}" IsReadOnly="True" FontFamily="monospace" FontSize="12"
+                 Background="{DynamicResource CardColor}" BorderThickness="0" CornerRadius="8" TextWrapping="Wrap" MaxHeight="64" AcceptsReturn="True" />
+        <Button Grid.Column="1" Classes="field" Margin="8,0,0,0" Content="{l:T CopyCommand}" Click="CopyCommand_Click" />
       </Grid>
 
-      <!-- Statuszeile: Message links, iperf3-Version rechts -->
+      <!-- Status and detected iperf3 version. -->
       <Grid Grid.Row="4" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto" Margin="4,12,4,0">
         <StackPanel Spacing="3">
-          <TextBlock x:Name="MeldungText" Classes="klein" FontSize="13" Text="{Binding Live.StatusText}"
-                     Classes.fehler="{Binding Live.IsError}" />
-          <TextBlock Classes="klein" Text="{l:T WindowsCommunityNote}" TextWrapping="Wrap" IsVisible="{Binding WindowsCommunityBuild}" />
+          <TextBlock x:Name="StatusMessage" Classes="small" FontSize="13" Text="{Binding Live.StatusText}"
+                     Classes.error="{Binding Live.IsError}" />
+          <TextBlock Classes="small" Text="{l:T WindowsCommunityNote}" TextWrapping="Wrap" IsVisible="{Binding WindowsCommunityBuild}" />
         </StackPanel>
-        <TextBlock x:Name="StatusText" Grid.Column="1" Classes="klein" Text="{Binding Start.StatusLine}" />
+        <TextBlock x:Name="StatusText" Grid.Column="1" Classes="small" Text="{Binding Start.StatusLine}" />
       </Grid>
     </Grid>
 
-    <!-- Start-Hinweis liegt über allem, solange iperf3 fehlt oder outdated ist -->
-    <views:StartOverlay x:Name="Overlay" Classes="einblenden" DataContext="{Binding Start}"
+    <!-- Startup overlay for missing or outdated iperf3. -->
+    <views:StartOverlay x:Name="Overlay" Classes="fadeIn" DataContext="{Binding Start}"
                         IsVisible="{Binding OverlayVisible}" />
   </Panel>
 </Window>

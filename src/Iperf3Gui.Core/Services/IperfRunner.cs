@@ -4,42 +4,39 @@ using System.Threading.Channels;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Eine Ausgabezeile des iperf3-Prozesses.</summary>
+/// <summary>One output line from an iperf3 process.</summary>
 public sealed record OutputLine(string Text, bool IsStandardError);
 
-/// <summary>Startet iperf3 als Kindprozess und liefert dessen Ausgabe zeilenweise.</summary>
+/// <summary>Launch iperf3 as a child process and stream its output.</summary>
 public interface IIperfRunner
 {
-    /// <summary>
-    /// Liefert stdout- und stderr-Zeilen, solange der Prozess läuft. Beim Disconnected über
-    /// <paramref name="ct"/> wird der Prozess beendet. Exit-Code steht danach in <see cref="LastExitCode"/>.
-    /// </summary>
-    IAsyncEnumerable<OutputLine> RunAsync(string executable, IReadOnlyList<string> argumente, CancellationToken ct = default);
+    /// <summary>Return output lines while the process runs. Cancellation via <paramref name="ct"/> terminates it; the exit code is available in <see cref="LastExitCode"/>.</summary>
+    IAsyncEnumerable<OutputLine> RunAsync(string executable, IReadOnlyList<string> arguments, CancellationToken ct = default);
 
     int? LastExitCode { get; }
 }
 
 public sealed class IperfRunner : IIperfRunner
 {
-    // Alle laufenden iperf3-Prozesse, damit sie beim Terminate der App nicht übrig bleiben
+    // Track child processes so application exit can terminate them.
     private static readonly HashSet<Process> RunningProcesses = [];
 
     public int? LastExitCode { get; private set; }
 
-    /// <summary>Anzahl der gerade laufenden iperf3-Prozesse.</summary>
+    /// <summary>Number of currently running iperf3 processes.</summary>
     public static int RunningCount { get { lock (RunningProcesses) return RunningProcesses.Count; } }
 
-    /// <summary>Beendet alle laufenden iperf3-Prozesse (z. B. beim Schließen der App).</summary>
+    /// <summary>Terminate every tracked iperf3 process, such as on application exit.</summary>
     public static void StopAll()
     {
-        Process[] liste;
-        lock (RunningProcesses) liste = [.. RunningProcesses];
-        foreach (var p in liste)
+        Process[] processes;
+        lock (RunningProcesses) processes = [.. RunningProcesses];
+        foreach (var p in processes)
             Terminate(p);
     }
 
     public async IAsyncEnumerable<OutputLine> RunAsync(
-        string executable, IReadOnlyList<string> argumente, [EnumeratorCancellation] CancellationToken ct = default)
+        string executable, IReadOnlyList<string> arguments, [EnumeratorCancellation] CancellationToken ct = default)
     {
         LastExitCode = null;
         var start = new ProcessStartInfo(executable)
@@ -49,54 +46,54 @@ public sealed class IperfRunner : IIperfRunner
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var a in argumente)
+        foreach (var a in arguments)
             start.ArgumentList.Add(a);
 
-        using var prozess = new Process { StartInfo = start, EnableRaisingEvents = true };
+        using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
 
-        // Beide Kanäle in eine Warteschlange, damit die Reihenfolge erhalten bleibt
-        var kanal = Channel.CreateUnbounded<OutputLine>(new UnboundedChannelOptions { SingleReader = true });
-        var offen = 2;
-        void Schliessen() { if (Interlocked.Decrement(ref offen) == 0) kanal.Writer.TryComplete(); }
+        // Use one channel for stdout and stderr so their arrival order is maintained.
+        var channel = Channel.CreateUnbounded<OutputLine>(new UnboundedChannelOptions { SingleReader = true });
+        var openStreams = 2;
+        void CloseChannel() { if (Interlocked.Decrement(ref openStreams) == 0) channel.Writer.TryComplete(); }
 
-        prozess.OutputDataReceived += (_, e) => { if (e.Data is null) Schliessen(); else kanal.Writer.TryWrite(new(e.Data, false)); };
-        prozess.ErrorDataReceived += (_, e) => { if (e.Data is null) Schliessen(); else kanal.Writer.TryWrite(new(e.Data, true)); };
+        process.OutputDataReceived += (_, e) => { if (e.Data is null) CloseChannel(); else channel.Writer.TryWrite(new(e.Data, false)); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data is null) CloseChannel(); else channel.Writer.TryWrite(new(e.Data, true)); };
 
-        prozess.Start();
-        lock (RunningProcesses) RunningProcesses.Add(prozess);
-        prozess.BeginOutputReadLine();
-        prozess.BeginErrorReadLine();
+        process.Start();
+        lock (RunningProcesses) RunningProcesses.Add(process);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
 
-        // Disconnected: Prozess (samt Kindern) terminate; die Kanäle schließen sich danach von selbst
-        await using var registrierung = ct.Register(() => Terminate(prozess));
+        // Cancellation kills the process tree and closes both output streams.
+        await using var registration = ct.Register(() => Terminate(process));
         try
         {
-            await foreach (var parseLine in kanal.Reader.ReadAllAsync(CancellationToken.None))
+            await foreach (var parseLine in channel.Reader.ReadAllAsync(CancellationToken.None))
                 yield return parseLine;
 
-            await prozess.WaitForExitAsync(CancellationToken.None);
-            LastExitCode = prozess.ExitCode;
+            await process.WaitForExitAsync(CancellationToken.None);
+            LastExitCode = process.ExitCode;
         }
         finally
         {
-            // Auch wenn der Aufrufer die Schleife vorzeitig verlässt: kein verwaister Prozess
-            Terminate(prozess);
-            lock (RunningProcesses) RunningProcesses.Remove(prozess);
+            // Terminate the child process even if enumeration stops early.
+            Terminate(process);
+            lock (RunningProcesses) RunningProcesses.Remove(process);
         }
 
         ct.ThrowIfCancellationRequested();
     }
 
-    private static void Terminate(Process prozess)
+    private static void Terminate(Process process)
     {
         try
         {
-            if (!prozess.HasExited)
-                prozess.Kill(entireProcessTree: true);
+            if (!process.HasExited)
+                process.Kill(entireProcessTree: true);
         }
         catch (InvalidOperationException)
         {
-            // Prozess war schon beendet
+            // The process has already exited.
         }
     }
 }

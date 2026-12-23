@@ -6,25 +6,22 @@ using Iperf3Gui.Services;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>
-/// Start-Check: sucht iperf3 und steuert das Overlay, das bei fehlendem oder
-/// veraltetem iperf3 über dem Hauptbildschirm liegt.
-/// </summary>
+/// <summary>Locate iperf3 and manage the overlay for a missing or outdated executable.</summary>
 public partial class StartViewModel : ViewModelBase
 {
     private readonly IIperfLocator locator;
     private readonly IFilePicker filePicker;
-    private readonly IEnvironment umgebung;
+    private readonly IEnvironment environment;
     private readonly ISettingsService settings;
 
-    public StartViewModel(IIperfLocator locator, IFilePicker filePicker, IEnvironment umgebung, ISettingsService settings)
+    public StartViewModel(IIperfLocator locator, IFilePicker filePicker, IEnvironment environment, ISettingsService settings)
     {
         this.locator = locator;
         this.filePicker = filePicker;
-        this.umgebung = umgebung;
+        this.environment = environment;
         this.settings = settings;
 
-        // Sprachwechsel: zusammengesetzte Texte newEntry report
+        // Refresh composed messages when the language changes.
         L.LanguageChanged += () =>
         {
             OnPropertyChanged(nameof(Title));
@@ -35,23 +32,23 @@ public partial class StartViewModel : ViewModelBase
 
     private static Localization L => Localization.Instance;
 
-    /// <summary>Letztes Prüfergebnis; <c>null</c>, solange noch geprüft wird.</summary>
+    /// <summary>Most recent detection result, or <c>null</c> while checking.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverlayVisible), nameof(Title), nameof(Text), nameof(CanContinue),
         nameof(ShowInstallHint), nameof(StatusLine))]
     private IperfStatus? _status;
 
-    /// <summary>Nutzer hat den Hinweis zur alten Version weggeklickt (für diese Version, dauerhaft saved).</summary>
+    /// <summary>Whether the user acknowledged the old-version warning for this version.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(OverlayVisible))]
     private bool _warningAcknowledged;
 
-    /// <summary>Prüfung läuft gerade.</summary>
+    /// <summary>Executable detection is in progress.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title), nameof(Text))]
     private bool _isChecking;
 
-    /// <summary>Overlay zeigen, solange iperf3 fehlt oder der Hinweis offen ist.</summary>
+    /// <summary>Show the overlay while iperf3 is missing or its warning is unacknowledged.</summary>
     public bool OverlayVisible => Status switch
     {
         null => false,
@@ -60,40 +57,40 @@ public partial class StartViewModel : ViewModelBase
         _ => true,
     };
 
-    /// <summary>Bei alter Version darf trotzdem weitergearbeitet werden.</summary>
+    /// <summary>Allow continued use with an older version.</summary>
     public bool CanContinue => Status?.State == IperfState.Outdated;
 
     public bool ShowInstallHint => Status is { Usable: false } or { State: IperfState.Outdated };
 
-    public string Title => IsChecking ? L["StartSuche"] : Status?.State switch
+    public string Title => IsChecking ? L["StartupSearching"] : Status?.State switch
     {
-        IperfState.Outdated => L["StartVeraltetTitel"],
-        IperfState.InvalidPath => L["StartPfadTitel"],
-        IperfState.NotFound => L["StartFehltTitel"],
+        IperfState.Outdated => L["StartupOutdatedTitle"],
+        IperfState.InvalidPath => L["StartupInvalidPathTitle"],
+        IperfState.NotFound => L["StartupMissingTitle"],
         _ => "",
     };
 
     public string Text => IsChecking ? "" : Status switch
     {
         { State: IperfState.Outdated, Version: var v } =>
-            L.T("StartVeraltetText", v, IperfVersion.Recommended),
-        { State: IperfState.InvalidPath } => L["StartPfadText"],
-        { State: IperfState.NotFound } => L["StartFehltText"],
+            L.T("StartupOutdatedText", v, IperfVersion.Recommended),
+        { State: IperfState.InvalidPath } => L["StartupInvalidPathText"],
+        { State: IperfState.NotFound } => L["StartupMissingText"],
         _ => "",
     };
 
-    /// <summary>Installationsbefehle für das runningProcesses Betriebssystem.</summary>
-    public string InstallHint => umgebung.Platform switch
+    /// <summary>Installation instructions for the current operating system.</summary>
+    public string InstallHint => environment.Platform switch
     {
         Platform.Windows => "Chocolatey:  choco install iperf3\nScoop:  scoop install iperf3",
         Platform.MacOS => "Homebrew:  brew install iperf3",
         _ => "Debian/Ubuntu:  sudo apt install iperf3\nFedora:  sudo dnf install iperf3\nArch:  sudo pacman -S iperf3",
     };
 
-    /// <summary>OptionsSummary für die Statuszeile des Hauptfensters.</summary>
-    public string StatusLine => Status is { Usable: true } s ? $"iperf3 {s.Version} · {s.Path}" : L["StatusNichtVerfuegbar"];
+    /// <summary>Short description for the main window status bar.</summary>
+    public string StatusLine => Status is { Usable: true } s ? $"iperf3 {s.Version} · {s.Path}" : L["StatusUnavailable"];
 
-    /// <summary>Sucht iperf3 (beim Start und über „Erneut prüfen“).</summary>
+    /// <summary>Check for iperf3 on startup or when the user retries.</summary>
     [RelayCommand]
     public async Task CheckAsync()
     {
@@ -109,7 +106,7 @@ public partial class StartViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Lässt den Nutzer das Executable wählen und übernimmt es, wenn es iperf3 ist.</summary>
+    /// <summary>Let the user choose an executable and accept it if it is iperf3.</summary>
     [RelayCommand]
     private async Task ChoosePathAsync()
     {
@@ -121,7 +118,7 @@ public partial class StartViewModel : ViewModelBase
         WarningAcknowledged = AlreadyAcknowledged(Status);
     }
 
-    /// <summary>Hinweis zur alten Version schließen und mit eingeschränkten Funktionen weiterarbeiten.</summary>
+    /// <summary>Acknowledge the older version and allow limited operation.</summary>
     [RelayCommand]
     private void Continue()
     {
@@ -130,7 +127,7 @@ public partial class StartViewModel : ViewModelBase
         settings.Save();
     }
 
-    /// <summary>Wurde der Hinweis für genau diese Version schon einmal bestätigt?</summary>
+    /// <summary>Check whether the warning for this exact version was already acknowledged.</summary>
     private bool AlreadyAcknowledged(IperfStatus status) =>
         status is { State: IperfState.Outdated, Version: { } v } &&
         settings.Settings.AcknowledgedOldVersion == v.ToString();

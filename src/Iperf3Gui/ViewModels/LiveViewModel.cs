@@ -12,7 +12,7 @@ using SkiaSharp;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>Startet und stoppt Tests, füllt das Live-Chart und die Kennzahlen.</summary>
+/// <summary>Start and stop tests and update the live chart and metrics.</summary>
 public partial class LiveViewModel : ViewModelBase
 {
     private readonly Func<IIperfTestService> _testService;
@@ -20,40 +20,40 @@ public partial class LiveViewModel : ViewModelBase
     private readonly TestConfigViewModel _config;
     private CancellationTokenSource? _cts;
 
-    // Messwerte je Direction für Durchschnitt und Summen
+    // Measurements by direction for averages and totals.
     private readonly List<Measurement> _send = [];
     private readonly List<Measurement> _receive = [];
-    private TestConfig _anzeigeConfig = new();
-    private IReadOnlyList<TestResult> _vergleich = [];
+    private TestConfig _displayConfig = new();
+    private IReadOnlyList<TestResult> _comparisons = [];
 
-    /// <summary>Höchstzahl der Läufe, die zusätzlich im Chart liegen.</summary>
+    /// <summary>Maximum number of additional runs overlaid on the chart.</summary>
     public const int MaxComparisons = 3;
 
-    /// <summary>Bis zu so vielen Streams je Direction gibt es Einzellinien, darüber nur die Summe.</summary>
+    /// <summary>Maximum stream count for individual chart lines; larger runs show the aggregate.</summary>
     public const int MaxStreamLines = 16;
 
-    // Einzellinien je (Direction, Stream-Nr.) und Vergleichslinien; Series wird daraus zusammengesetzt
-    private readonly SortedDictionary<(Direction, int), LineSeries<ObservablePoint>> _streamSerien = [];
-    private readonly List<ISeries> _vergleichSerien = [];
-    private SKColor _farbeSenden = new(0x4F, 0x6B, 0xED);
-    private SKColor _farbeEmpfangen = new(0x14, 0xB8, 0xA6);
+    // Individual stream lines and comparison lines are combined into Series.
+    private readonly SortedDictionary<(Direction, int), LineSeries<ObservablePoint>> _streamSeries = [];
+    private readonly List<ISeries> _comparisonSeries = [];
+    private SKColor _sendColor = new(0x4F, 0x6B, 0xED);
+    private SKColor _receiveColor = new(0x14, 0xB8, 0xA6);
 
-    /// <summary>Der angezeigte Lauf hat Einzelwerte je Stream (Schalter sichtbar).</summary>
+    /// <summary>The current run contains per-stream measurements.</summary>
     [ObservableProperty] private bool _hasStreams;
 
-    /// <summary>Einzellinien je Stream zusätzlich zur Summe zeigen.</summary>
+    /// <summary>Show individual stream lines alongside the aggregate.</summary>
     [ObservableProperty] private bool _showStreams;
 
     partial void OnShowStreamsChanged(bool value) => RebuildSeries();
 
-    /// <summary>Linienfarben der Vergleichsläufe (vom Theme gesetzt).</summary>
+    /// <summary>Comparison line colors supplied by the theme.</summary>
     public SKColor[] ComparisonColors { get; private set; } =
         [new(0xF5, 0x9E, 0x0B), new(0xEC, 0x48, 0x99), new(0x8B, 0x5C, 0xF6)];
 
-    /// <summary>Ein Test ist erfolgreich beendet; Result für History und Export.</summary>
+    /// <summary>A test has completed successfully and is ready for history and export.</summary>
     public event Action<TestResult>? ResultCompleted;
 
-    /// <summary>Gerade angezeigter Lauf (zuletzt beendet oder aus dem History gewählt).</summary>
+    /// <summary>The run currently displayed, either just completed or selected from history.</summary>
     [ObservableProperty] private TestResult? _currentResult;
 
     public LiveViewModel(Func<IIperfTestService> testService, StartViewModel start, TestConfigViewModel config)
@@ -70,14 +70,14 @@ public partial class LiveViewModel : ViewModelBase
         SetText();
         L.LanguageChanged += OnLanguageChanged;
 
-        // Start-Knopf erst aktiv, wenn iperf3 da ist und ein Host eingetragen ist
+        // Enable Start when iperf3 is available and a host is provided.
         _start.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(StartViewModel.Status)) StartStopCommand.NotifyCanExecuteChanged(); };
         _config.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TestConfigViewModel.Host)) StartStopCommand.NotifyCanExecuteChanged(); };
     }
 
     public ObservableCollection<ObservablePoint> SendPoints { get; } = [];
     public ObservableCollection<ObservablePoint> ReceivePoints { get; } = [];
-    /// <summary>Index 0/1: aktueller Lauf (Send/Receive), danach Vergleichsläufe.</summary>
+    /// <summary>The first two series represent the current send and receive data, followed by comparisons.</summary>
     public ObservableCollection<ISeries> Series { get; }
 
     public Axis[] XAxes { get; } = [new Axis { MinLimit = 0, MaxLimit = 10, MinStep = 1 }];
@@ -85,48 +85,48 @@ public partial class LiveViewModel : ViewModelBase
 
     private static Localization L => Localization.Instance;
 
-    // Erzeugt die aktuelle Statusmeldung; bei Sprachwechsel newEntry ausgewertet
-    private Func<string> _message = () => L["StatusBereit"];
+    // Render the status message again when the language changes.
+    private Func<string> _message = () => L["StatusReady"];
 
-    /// <summary>Achsen- und Seriennamen in der aktiven Language.</summary>
+    /// <summary>Axis and series names in the active language.</summary>
     private void SetText()
     {
-        XAxes[0].Name = L["AchseZeit"];
-        YAxes[0].Name = L["EinheitMbit"];
+        XAxes[0].Name = L["TimeAxis"];
+        YAxes[0].Name = L["UnitMbit"];
         Series[0].Name = L["Send"];
         Series[1].Name = L["Receive"];
     }
 
-    /// <summary>Language gewechselt: Texte und (bei angezeigtem Lauf) Zahlenformate auffrischen.</summary>
+    /// <summary>Refresh chart labels and the displayed run when language changes.</summary>
     private void OnLanguageChanged()
     {
         SetText();
         OnPropertyChanged(nameof(StartStopText));
         var message = _message;
-        var fehler = IsError;
+        var isError = IsError;
         if (!IsRunning && CurrentResult is { } e)
         {
             Display(e);
-            SetComparison(_vergleich);
+            SetComparison(_comparisons);
         }
-        Report(message, fehler);
+        Report(message, isError);
     }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StartStopText))]
     private bool _isRunning;
 
-    public string StartStopText => IsRunning ? L["Stopp"] : L["Start"];
+    public string StartStopText => IsRunning ? L["Stop"] : L["Start"];
 
-    /// <summary>Kurze Statusmeldung under dem Chart.</summary>
-    [ObservableProperty] private string _statusText = Localization.Instance["StatusBereit"];
+    /// <summary>Short status message shown below the chart.</summary>
+    [ObservableProperty] private string _statusText = Localization.Instance["StatusReady"];
 
     [ObservableProperty] private bool _isError;
 
-    /// <summary>Progress 0–100 % der Testdauer.</summary>
+    /// <summary>Progress as a percentage of the test duration.</summary>
     [ObservableProperty] private double _progress;
 
-    // Kennzahlen
+    // Metrics.
     [ObservableProperty] private string _currentSend = "–";
     [ObservableProperty] private string _averageSend = "–";
     [ObservableProperty] private string _currentReceive = "–";
@@ -137,16 +137,16 @@ public partial class LiveViewModel : ViewModelBase
     [ObservableProperty] private string? _jitter;
     [ObservableProperty] private string? _loss;
 
-    /// <summary>So oft wird bei „Server belegt“ automatisch newEntry versucht.</summary>
+    /// <summary>Maximum number of automatic retries when the server is busy.</summary>
     public const int MaxRetries = 3;
 
-    /// <summary>Wartezeit vor einem neuen Versuch in Sekunden (Tests set 0).</summary>
+    /// <summary>Time to wait before a retry, in seconds. Tests use zero.</summary>
     public int RetryDelaySeconds { get; set; } = 5;
 
     private bool CanStart() =>
         IsRunning || (_start.Status is { Usable: true } && !string.IsNullOrWhiteSpace(_config.Host));
 
-    /// <summary>Ein Knopf für beides: startet den Test oder stoppt den laufenden.</summary>
+    /// <summary>Start a test or stop the running test.</summary>
     [RelayCommand(CanExecute = nameof(CanStart), AllowConcurrentExecutions = true)]
     private async Task StartStopAsync()
     {
@@ -160,26 +160,26 @@ public partial class LiveViewModel : ViewModelBase
             return;
 
         var config = _config.ToConfig();
-        var fehler = IperfArguments.Validate(config, version);
-        if (fehler.Count > 0)
+        var issues = IperfArguments.Validate(config, version);
+        if (issues.Count > 0)
         {
-            var h = fehler[0];
-            Report(() => L.T(h.Key, h.Values), fehler: true);
+            var h = issues[0];
+            Report(() => L.T(h.Key, h.Values), isError: true);
             return;
         }
 
         _config.Save();
         Reset(config);
         CurrentResult = null;
-        var startZeit = DateTimeOffset.Now;
+        var started = DateTimeOffset.Now;
         IsRunning = true;
         _config.IsEditable = false;
-        Report(() => L["StatusVerbinde"]);
+        Report(() => L["StatusConnecting"]);
         _cts = new CancellationTokenSource();
 
         try
         {
-            for (var versuch = 1; ; versuch++)
+            for (var attempt = 1; ; attempt++)
             {
                 ErrorEvent? errorEvent = null;
                 await foreach (var e in _testService().StartAsync(path, version, config, _cts.Token))
@@ -190,7 +190,7 @@ public partial class LiveViewModel : ViewModelBase
                     if (e is CompletedEvent end)
                         Complete(new TestResult
                         {
-                            Timestamp = startZeit,
+                            Timestamp = started,
                             Configuration = config,
                             IperfVersion = version.ToString(),
                             Points = [.. _send, .. _receive],
@@ -198,9 +198,9 @@ public partial class LiveViewModel : ViewModelBase
                         });
                 }
 
-                // Server belegt: kurz wait und erneut versuchen, sonst Fehler display
-                if (errorEvent is { Kind: ErrorKind.ServerBusy } && versuch <= MaxRetries
-                    && await RetryAsync(versuch, _cts.Token))
+                // Retry a busy server after a short pause; otherwise display the error.
+                if (errorEvent is { Kind: ErrorKind.ServerBusy } && attempt <= MaxRetries
+                    && await RetryAsync(attempt, _cts.Token))
                     continue;
 
                 if (errorEvent is not null)
@@ -223,7 +223,7 @@ public partial class LiveViewModel : ViewModelBase
         ResultCompleted?.Invoke(result);
     }
 
-    /// <summary>Zeigt einen gespeicherten Lauf im Chart und in den Kacheln.</summary>
+    /// <summary>Display a saved test in the chart and metrics.</summary>
     public void Display(TestResult result)
     {
         if (IsRunning) return;
@@ -234,74 +234,76 @@ public partial class LiveViewModel : ViewModelBase
         DisplaySummary(result.Summary);
         Progress = 100;
         CurrentResult = result;
-        Report(() => L.T("StatusLaufVom", result.Timestamp.ToString(L["DatumKurz"], System.Globalization.CultureInfo.InvariantCulture)));
+        Report(() => L.T("StatusRunFrom", result.Timestamp.ToString(L["ShortDate"], System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>Legt bis zu <see cref="MaxComparisons"/> Läufe gestrichelt über das Chart.</summary>
+    /// <summary>Overlay up to <see cref="MaxComparisons"/> previous runs as dashed lines.</summary>
     public void SetComparison(IReadOnlyList<TestResult> runs)
     {
-        _vergleich = [.. runs.Take(MaxComparisons)];
-        _vergleichSerien.Clear();
+        _comparisons = [.. runs.Take(MaxComparisons)];
+        _comparisonSeries.Clear();
 
-        for (var i = 0; i < _vergleich.Count; i++)
+        for (var i = 0; i < _comparisons.Count; i++)
         {
-            var lauf = _vergleich[i];
-            foreach (var direction in lauf.Points.Select(p => p.Direction).Distinct().Order())
+            var run = _comparisons[i];
+            foreach (var direction in run.Points.Select(p => p.Direction).Distinct().Order())
             {
-                var values = lauf.Points.Where(p => p.Direction == direction).OrderBy(p => p.Second)
-                    .Select(p => new ObservablePoint(Math.Round(p.Second), p.MbitPerSecond));
-                var createLine = CreateLine($"{lauf.Timestamp:HH:mm} {(direction == Direction.Send ? "↑" : "↓")}", [.. values]);
-                createLine.Stroke = new SolidColorPaint(ComparisonColors[i], 2) { PathEffect = new LiveChartsCore.SkiaSharpView.Painting.Effects.DashEffect([6, 4]) };
-                _vergleichSerien.Add(createLine);
+                var values = run.Points.Where(p => p.Direction == direction).OrderBy(p => p.Second)
+                    .Select(p => new ObservablePoint(p.Second, p.MbitPerSecond));
+                var line = CreateLine($"{run.Timestamp:HH:mm} {(direction == Direction.Send ? "↑" : "↓")}", [.. values]);
+                line.Stroke = new SolidColorPaint(ComparisonColors[i], 2) { PathEffect = new LiveChartsCore.SkiaSharpView.Painting.Effects.DashEffect([6, 4]) };
+                _comparisonSeries.Add(line);
             }
         }
         RebuildSeries();
         UpdateXAxis();
     }
 
-    /// <summary>Summenlinien, ggf. Einzellinien und Vergleichslinien in dieser Reihenfolge.</summary>
+    /// <summary>Order the aggregate, individual stream and comparison lines.</summary>
     private void RebuildSeries()
     {
         while (Series.Count > 2)
             Series.RemoveAt(Series.Count - 1);
         if (ShowStreams)
-            foreach (var createLine in _streamSerien.Values)
-                Series.Add(createLine);
-        foreach (var createLine in _vergleichSerien)
-            Series.Add(createLine);
+            foreach (var line in _streamSeries.Values)
+                Series.Add(line);
+        foreach (var line in _comparisonSeries)
+            Series.Add(line);
     }
 
-    /// <summary>
-    /// Dünne CreateLine in einer Abstufung der Richtungsfarbe: Die Summe sticht hervor,
-    /// die Streams bleiben untereinander unterscheidbar (Stream 1 kräftig, spätere heller).
-    /// </summary>
+    /// <summary>Use lighter shades of the directional color for individual streams so the aggregate stands out.</summary>
     private void SetStreamColors()
     {
-        foreach (var ((direction, index), createLine) in _streamSerien)
+        foreach (var ((direction, index), line) in _streamSeries)
         {
-            var anzahl = _streamSerien.Keys.Count(k => k.Item1 == direction);
-            var basis = direction == Direction.Send ? _farbeSenden : _farbeEmpfangen;
-            var anteil = 0.6f * index / Math.Max(1, anzahl - 1); // 0 … 0,6 Weißanteil
-            byte Mischen(byte k) => (byte)(k + (255 - k) * anteil);
-            createLine.Stroke = new SolidColorPaint(new SKColor(Mischen(basis.Red), Mischen(basis.Green), Mischen(basis.Blue), 200), 1.5f);
-            createLine.Fill = null;
+            var count = _streamSeries.Keys.Count(k => k.Item1 == direction);
+            var baseColor = direction == Direction.Send ? _sendColor : _receiveColor;
+            var fraction = 0.6f * index / Math.Max(1, count - 1); // Blend up to 60% white.
+            byte Blend(byte k) => (byte)(k + (255 - k) * fraction);
+            line.Stroke = new SolidColorPaint(new SKColor(Blend(baseColor.Red), Blend(baseColor.Green), Blend(baseColor.Blue), 200), 1.5f);
+            line.Fill = null;
         }
     }
 
-    /// <summary>X-Achse so lang wie der längste angezeigte Lauf.</summary>
-    private void UpdateXAxis() =>
-        XAxes[0].MaxLimit = _vergleich.Select(v => v.Configuration.DurationSeconds)
-            .Append(_anzeigeConfig.DurationSeconds).Max();
+    /// <summary>Extend the horizontal axis to the longest displayed run.</summary>
+    private void UpdateXAxis()
+    {
+        var longest = _comparisons.Select(v => Math.Max(v.Configuration.DurationSeconds,
+                v.Points.Select(p => p.Second).DefaultIfEmpty(0).Max()))
+            .Append(_displayConfig.DurationSeconds).Max();
+        var last = _send.Concat(_receive).Select(p => p.Second).DefaultIfEmpty(0).Max();
+        XAxes[0].MaxLimit = Math.Max(longest, last);
+    }
 
-    /// <summary>Countdown bis zum neuen Versuch; <c>false</c>, wenn währenddessen stopped wurde.</summary>
-    private async Task<bool> RetryAsync(int versuch, CancellationToken ct)
+    /// <summary>Count down to the retry and return <c>false</c> on cancellation.</summary>
+    private async Task<bool> RetryAsync(int attempt, CancellationToken ct)
     {
         try
         {
             for (var s = RetryDelaySeconds; s > 0; s--)
             {
-                var rest = s;
-                Report(() => L.T("StatusBelegtCountdown", rest, versuch, MaxRetries));
+                var remaining = s;
+                Report(() => L.T("StatusBusyCountdown", remaining, attempt, MaxRetries));
                 await Task.Delay(TimeSpan.FromSeconds(1), ct);
             }
         }
@@ -310,11 +312,11 @@ public partial class LiveViewModel : ViewModelBase
             return false;
         }
         if (ct.IsCancellationRequested) return false;
-        Report(() => L["StatusVerbinde"]);
+        Report(() => L["StatusConnecting"]);
         return true;
     }
 
-    /// <summary>Laufenden Test terminate (auch beim Schließen des Fensters).</summary>
+    /// <summary>Stop the running test, including when closing the window.</summary>
     public void Stop() => _cts?.Cancel();
 
     /// <summary>Display an incoming server run using the same chart and history as client tests.</summary>
@@ -326,14 +328,7 @@ public partial class LiveViewModel : ViewModelBase
         HandleEvent(new ConnectedEvent(null), config);
     }
 
-    public void ShowIncomingEvent(IperfEvent value, TestConfig config)
-    {
-        if (value is IntervalEvent interval)
-        {
-            XAxes[0].MaxLimit = Math.Max(XAxes[0].MaxLimit ?? 0, Math.Ceiling(interval.Points.Max(p => p.Second)));
-        }
-        HandleEvent(value, config);
-    }
+    public void ShowIncomingEvent(IperfEvent value, TestConfig config) => HandleEvent(value, config);
 
     public void FinishIncoming(TestConfig config, IperfVersion version, DateTimeOffset started, CompletedEvent completed)
     {
@@ -359,7 +354,7 @@ public partial class LiveViewModel : ViewModelBase
         switch (e)
         {
             case ConnectedEvent:
-                Report(() => L["StatusLaeuft"]);
+                Report(() => L["StatusRunning"]);
                 break;
 
             case IntervalEvent i:
@@ -375,34 +370,34 @@ public partial class LiveViewModel : ViewModelBase
                 break;
 
             case ErrorEvent f:
-                Report(() => ErrorText(f), fehler: f.Kind != ErrorKind.Stopped);
+                Report(() => ErrorText(f), isError: f.Kind != ErrorKind.Stopped);
                 break;
         }
     }
 
     private void Add(Measurement p)
     {
-        var (liste, points) = p.Direction == Direction.Send ? (_send, SendPoints) : (_receive, ReceivePoints);
-        liste.Add(p);
-        // Intervals sind nominal 1 s, real etwas länger (z. B. 3,0015 s). Auf ganze Sekunden runden,
-        // sonst fällt der letzte ParsePoint aus der festen X-Achse und die Y-Skalierung ignoriert ihn.
-        points.Add(new ObservablePoint(Math.Round(p.Second), p.MbitPerSecond));
+        var (measurements, points) = p.Direction == Direction.Send ? (_send, SendPoints) : (_receive, ReceivePoints);
+        measurements.Add(p);
+        // Preserve actual interval times, including a short final interval.
+        if (p.Second > XAxes[0].MaxLimit) XAxes[0].MaxLimit = p.Second;
+        points.Add(new ObservablePoint(p.Second, p.MbitPerSecond));
 
         if (p.StreamBits is not { Count: > 1 and <= MaxStreamLines } streams)
             return;
-        var newEntry = false;
+        var added = false;
         for (var i = 0; i < streams.Count; i++)
         {
-            if (!_streamSerien.TryGetValue((p.Direction, i), out var createLine))
+            if (!_streamSeries.TryGetValue((p.Direction, i), out var line))
             {
                 var name = $"{(p.Direction == Direction.Send ? "↑" : "↓")} Stream {i + 1}";
-                createLine = CreateLine(name, new ObservableCollection<ObservablePoint>());
-                _streamSerien[(p.Direction, i)] = createLine;
-                newEntry = true;
+                line = CreateLine(name, new ObservableCollection<ObservablePoint>());
+                _streamSeries[(p.Direction, i)] = line;
+                added = true;
             }
-            ((ObservableCollection<ObservablePoint>)createLine.Values!).Add(new ObservablePoint(Math.Round(p.Second), streams[i] / 1_000_000d));
+            ((ObservableCollection<ObservablePoint>)line.Values!).Add(new ObservablePoint(p.Second, streams[i] / 1_000_000d));
         }
-        if (newEntry)
+        if (added)
         {
             HasStreams = true;
             SetStreamColors();
@@ -425,59 +420,63 @@ public partial class LiveViewModel : ViewModelBase
             AverageReceive = Units.Rate(_receive.Average(p => p.BitsPerSecond));
         }
 
-        var alle = _send.Concat(_receive).ToList();
-        if (alle.Any(p => p.Retransmits is not null))
-            Retransmits = alle.Sum(p => p.Retransmits ?? 0).ToString();
-        if (alle.LastOrDefault(p => p.JitterMs is not null) is { } j)
+        var all = _send.Concat(_receive).ToList();
+        if (_displayConfig.Protocol == Protocol.Tcp)
+        {
+            // Live retransmits are available for the local sender. Receiver-only intervals lack this metric.
+            var measured = _send.Count > 0 ? _send : _receive;
+            Retransmits = measured.Count > 0 && measured.All(p => p.Retransmits.HasValue)
+                ? measured.Sum(p => p.Retransmits!.Value).ToString() : "–";
+        }
+        if (all.LastOrDefault(p => p.JitterMs is not null) is { } j)
             Jitter = Units.Milliseconds(j.JitterMs!.Value);
-        if (alle.LastOrDefault(p => p.LossPercent is not null) is { } v)
+        if (all.LastOrDefault(p => p.LossPercent is not null) is { } v)
             Loss = Units.Percent(v.LossPercent!.Value);
     }
 
-    /// <summary>Am End zählen die Values der Gegenseite (tatsächlich angekommen).</summary>
-    private void DisplaySummary(IReadOnlyList<Measurement> summe)
+    /// <summary>Use the final throughput reported by iperf3 for each direction.</summary>
+    private void DisplaySummary(IReadOnlyList<Measurement> summary)
     {
-        foreach (var p in summe)
+        AverageSend = summary.FirstOrDefault(p => p.Direction == Direction.Send) is { } send
+            ? Units.Rate(send.BitsPerSecond) : "–";
+        AverageReceive = summary.FirstOrDefault(p => p.Direction == Direction.Receive) is { } receive
+            ? Units.Rate(receive.BitsPerSecond) : "–";
+        if (_displayConfig.Protocol == Protocol.Tcp)
+            Retransmits = summary.Count > 0 && summary.All(p => p.Retransmits.HasValue)
+                ? summary.Sum(p => p.Retransmits!.Value).ToString() : "–";
+        if (_displayConfig.Protocol == Protocol.Udp)
         {
-            if (p.Direction == Direction.Send) AverageSend = Units.Rate(p.BitsPerSecond);
-            else AverageReceive = Units.Rate(p.BitsPerSecond);
-        }
-        if (_anzeigeConfig.Protocol == Protocol.Tcp)
-            Retransmits = summe.Count > 0 && summe.All(p => p.Retransmits.HasValue)
-                ? summe.Sum(p => p.Retransmits!.Value).ToString() : "–";
-        if (_anzeigeConfig.Protocol == Protocol.Udp)
-        {
-            var lastJitter = summe.LastOrDefault(p => p.JitterMs.HasValue)?.JitterMs;
-            var lastLoss = summe.LastOrDefault(p => p.LossPercent.HasValue)?.LossPercent;
+            var lastJitter = summary.LastOrDefault(p => p.JitterMs.HasValue)?.JitterMs;
+            var lastLoss = summary.LastOrDefault(p => p.LossPercent.HasValue)?.LossPercent;
             Jitter = lastJitter.HasValue ? Units.Milliseconds(lastJitter.Value) : "–";
             Loss = lastLoss.HasValue ? Units.Percent(lastLoss.Value) : "–";
         }
 
-        Report(() => L.T("StatusFertig", string.Join("  ",
-            summe.Select(p => (p.Direction == Direction.Send ? "↑ " : "↓ ") + Units.Rate(p.BitsPerSecond)))));
+        Report(() => L.T("StatusDone", string.Join("  ",
+            summary.Select(p => (p.Direction == Direction.Send ? "↑ " : "↓ ") + Units.Rate(p.BitsPerSecond)))));
     }
 
     private static string ErrorText(ErrorEvent f) => f.Kind switch
     {
-        ErrorKind.Unreachable => L["FehlerNichtErreichbar"],
-        ErrorKind.UnknownHost => L["FehlerHostUnbekannt"],
-        ErrorKind.Timeout => L["FehlerZeitueberschreitung"],
-        ErrorKind.ServerBusy => L["FehlerServerBelegt"],
-        ErrorKind.Disconnected => L["FehlerAbbruch"],
-        ErrorKind.Stopped => L["FehlerGestoppt"],
-        ErrorKind.UnexpectedExit => L.T("FehlerUnerwartetBeendet", f.Message),
-        _ => L.T("FehlerIperf", f.Message), // Originaltext von iperf3 (Englisch)
+        ErrorKind.Unreachable => L["ErrorUnreachable"],
+        ErrorKind.UnknownHost => L["ErrorUnknownHost"],
+        ErrorKind.Timeout => L["ErrorTimeout"],
+        ErrorKind.ServerBusy => L["ErrorServerBusy"],
+        ErrorKind.Disconnected => L["ErrorDisconnected"],
+        ErrorKind.Stopped => L["ErrorStopped"],
+        ErrorKind.UnexpectedExit => L.T("ErrorUnexpectedExit", f.Message),
+        _ => L.T("ErrorIperf", f.Message), // Original iperf3 message.
     };
 
-    /// <summary>Message von außen (z. B. Export) in der Statuszeile display.</summary>
-    public void ReportStatus(Func<string> text, bool fehler = false) => Report(text, fehler);
+    /// <summary>Display an external message, such as an export result.</summary>
+    public void ReportStatus(Func<string> text, bool isError = false) => Report(text, isError);
 
-    /// <summary>Setzt die Statusmeldung; der Text wird bei Sprachwechsel newEntry erzeugt.</summary>
-    private void Report(Func<string> text, bool fehler = false)
+    /// <summary>Store the status message factory so language changes can refresh it.</summary>
+    private void Report(Func<string> text, bool isError = false)
     {
         _message = text;
         StatusText = text();
-        IsError = fehler;
+        IsError = isError;
     }
 
     private void Reset(TestConfig config)
@@ -486,40 +485,37 @@ public partial class LiveViewModel : ViewModelBase
         _receive.Clear();
         SendPoints.Clear();
         ReceivePoints.Clear();
-        _streamSerien.Clear();
+        _streamSeries.Clear();
         HasStreams = false;
         RebuildSeries();
-        _anzeigeConfig = config;
+        _displayConfig = config;
         UpdateXAxis();
         Progress = 0;
         CurrentSend = AverageSend = CurrentReceive = AverageReceive = "–";
-        ShowSend = !config.Reverse;
-        ShowReceive = config.Reverse || config.Bidirectional;
+        ShowSend = config.IsServer ? config.Reverse || config.Bidirectional : !config.Reverse;
+        ShowReceive = config.IsServer ? !config.Reverse || config.Bidirectional : config.Reverse || config.Bidirectional;
         Retransmits = config.Protocol == Protocol.Tcp ? "–" : null;
         Jitter = Loss = config.Protocol == Protocol.Udp ? "–" : null;
     }
 
-    /// <summary>
-    /// Setzt die Diagrammfarben passend zum Theme: CreateLine in Richtungsfarbe mit Farbverlauf darunter,
-    /// Achsen und Raster dezent.
-    /// </summary>
-    public void SetColors(SKColor send, SKColor receive, SKColor text, SKColor raster, SKColor[]? vergleich = null)
+    /// <summary>Set chart colors, gradient fills, axes and grid lines according to the current theme.</summary>
+    public void SetColors(SKColor send, SKColor receive, SKColor text, SKColor gridColor, SKColor[]? comparisonColors = null)
     {
-        if (vergleich is { Length: >= MaxComparisons })
+        if (comparisonColors is { Length: >= MaxComparisons })
         {
-            ComparisonColors = vergleich;
-            SetComparison(_vergleich); // Vergleichslinien in neuen Farben newEntry aufbauen
+            ComparisonColors = comparisonColors;
+            SetComparison(_comparisons); // Vergleichslinien in neuen Farben added aufbauen
         }
 
-        _farbeSenden = send;
-        _farbeEmpfangen = receive;
+        _sendColor = send;
+        _receiveColor = receive;
         SetStreamColors();
 
-        foreach (var (serie, readColor) in new[] { (Series[0], send), (Series[1], receive) })
+        foreach (var (series, readColor) in new[] { (Series[0], send), (Series[1], receive) })
         {
-            var createLine = (LineSeries<ObservablePoint>)serie;
-            createLine.Stroke = new SolidColorPaint(readColor, 3);
-            createLine.Fill = new LinearGradientPaint([readColor.WithAlpha(90), readColor.WithAlpha(0)], new SKPoint(0.5f, 0), new SKPoint(0.5f, 1));
+            var line = (LineSeries<ObservablePoint>)series;
+            line.Stroke = new SolidColorPaint(readColor, 3);
+            line.Fill = new LinearGradientPaint([readColor.WithAlpha(90), readColor.WithAlpha(0)], new SKPoint(0.5f, 0), new SKPoint(0.5f, 1));
         }
 
         foreach (var achse in XAxes.Concat(YAxes))
@@ -529,7 +525,7 @@ public partial class LiveViewModel : ViewModelBase
             achse.TextSize = 12;
             achse.NameTextSize = 12;
         }
-        YAxes[0].SeparatorsPaint = new SolidColorPaint(raster, 1);
+        YAxes[0].SeparatorsPaint = new SolidColorPaint(gridColor, 1);
         XAxes[0].SeparatorsPaint = null;
     }
 
@@ -538,9 +534,9 @@ public partial class LiveViewModel : ViewModelBase
         Name = name,
         Values = values,
         GeometrySize = 0,
-        LineSmoothness = 0.3,
+        LineSmoothness = 0,
         Fill = null,
-        // Tooltip zeigt Values mit Einheit statt nackter Zahlen
+        // Include units in tooltips.
         XToolTipLabelFormatter = p => MainViewModel.FormatSeconds(p.Coordinate.SecondaryValue),
         YToolTipLabelFormatter = p => MainViewModel.FormatMbit(p.Coordinate.PrimaryValue),
     };

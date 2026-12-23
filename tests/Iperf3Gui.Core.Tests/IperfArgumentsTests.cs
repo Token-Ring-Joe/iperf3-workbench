@@ -9,14 +9,14 @@ public class IperfArgumentsTests
     private static readonly IperfVersion Alt = new(3, 16, 0);
 
     [Fact]
-    public void Standard_TCP_mit_json_stream()
+    public void DefaultTcpUsesJsonStream()
     {
         var args = IperfArguments.Create(new TestConfig { Host = "192.168.0.165" }, NewEntry);
         Assert.Equal(["-c", "192.168.0.165", "-p", "5201", "-t", "10", "-i", "1", "--connect-timeout", "5000", "--json-stream"], args);
     }
 
     [Fact]
-    public void Alte_Version_nutzt_forceflush()
+    public void OldVersionUsesForceFlush()
     {
         var args = IperfArguments.Create(new TestConfig { Host = "h" }, Alt);
         Assert.Contains("--forceflush", args);
@@ -24,11 +24,11 @@ public class IperfArgumentsTests
     }
 
     [Fact]
-    public void Sehr_alte_Version_ohne_connect_timeout() =>
+    public void VeryOldVersionOmitsConnectTimeout() =>
         Assert.DoesNotContain("--connect-timeout", IperfArguments.Create(new TestConfig { Host = "h" }, new IperfVersion(3, 1, 7)));
 
     [Fact]
-    public void Alle_Optionen()
+    public void BuildsAllOptions()
     {
         var c = new TestConfig
         {
@@ -47,19 +47,19 @@ public class IperfArgumentsTests
     [InlineData("h", 5201, 10, 0, false, false)]
     [InlineData("h", 5201, 10, 1, true, true)]
     [InlineData("mit leerzeichen", 5201, 10, 1, false, false)]
-    public void Ungueltige_Konfiguration_meldet_Fehler(string host, int port, int duration, int streams, bool rev, bool bidir) =>
+    public void InvalidConfigurationReportsIssues(string host, int port, int duration, int streams, bool rev, bool bidir) =>
         Assert.NotEmpty(IperfArguments.Validate(
             new TestConfig { Host = host, Port = port, DurationSeconds = duration, Streams = streams, Reverse = rev, Bidirectional = bidir }, NewEntry));
 
     [Fact]
-    public void Bidir_braucht_37()
+    public void BidirectionalRequiresVersion37()
     {
         var h = Assert.Single(IperfArguments.Validate(new TestConfig { Host = "h", Bidirectional = true }, new IperfVersion(3, 6, 0)));
-        Assert.Equal("PruefenBidirVersion", h.Key);
+        Assert.Equal("ValidateBidirVersion", h.Key);
         Assert.Equal(["3.7"], h.Values);
     }
 
     [Fact]
-    public void Gueltige_Konfiguration_ohne_Fehler() =>
+    public void ValidConfigurationHasNoErrors() =>
         Assert.Empty(IperfArguments.Validate(new TestConfig { Host = "server.local" }, NewEntry));
 }

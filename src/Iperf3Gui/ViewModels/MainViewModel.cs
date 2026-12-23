@@ -9,14 +9,14 @@ using Iperf3Gui.Services;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>ViewModel des Hauptfensters: setzt Start-Check, Options und Live-Anzeige zusammen.</summary>
+/// <summary>Main window view model coordinating executable detection, configuration and results.</summary>
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly IFilePicker _auswahl;
+    private readonly IFilePicker _filePicker;
     private readonly ISettingsService _settings;
 
     public MainViewModel(StartViewModel start, TestConfigViewModel config, LiveViewModel live,
-        HistoryViewModel history, IFilePicker auswahl, ISettingsService settings)
+        HistoryViewModel history, IFilePicker filePicker, ISettingsService settings)
     {
         _settings = settings;
         Start = start;
@@ -25,12 +25,12 @@ public partial class MainViewModel : ViewModelBase
         Live = live;
         Server = new ServerViewModel(start, live);
         History = history;
-        _auswahl = auswahl;
+        _filePicker = filePicker;
 
-        // Schalter „Streams“ merken
+        // Restore the stream visibility preference.
         Live.ShowStreams = settings.Settings.ShowStreams;
 
-        // Export nur, wenn ein fertiger Lauf angezeigt wird
+        // Export is available when a completed run is displayed.
         Live.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(LiveViewModel.ShowStreams) && _settings.Settings.ShowStreams != Live.ShowStreams)
@@ -46,7 +46,7 @@ public partial class MainViewModel : ViewModelBase
             }
         };
 
-        // Bidirectional nur anbieten, wenn das gefundene iperf3 es unterstützt
+        // Enable options supported by the detected executable.
         Start.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(StartViewModel.Status))
@@ -91,22 +91,22 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Start-Check für iperf3 inklusive Overlay.</summary>
+    /// <summary>Executable startup check and overlay.</summary>
     public StartViewModel Start { get; }
 
-    /// <summary>Testoptionen.</summary>
+    /// <summary>Test options.</summary>
     public TestConfigViewModel Config { get; }
     public ProfilesViewModel Profiles { get; }
 
-    /// <summary>Laufender Test, Chart und Kennzahlen.</summary>
+    /// <summary>Live test, chart and metrics.</summary>
     public LiveViewModel Live { get; }
 
-    /// <summary>Gespeicherte Läufe.</summary>
+    /// <summary>Saved runs.</summary>
     public HistoryViewModel History { get; }
 
-    // ---- Darstellung und Language (Kopfzeile) ----
+    // Theme and language controls.
 
-    /// <summary>Aktuelle Darstellung; Änderung wirkt sofort und wird saved.</summary>
+    /// <summary>Apply and save the current theme immediately.</summary>
     public ThemeChoice Theme
     {
         get => _settings.Settings.Theme;
@@ -123,20 +123,20 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Menüeintrag „System/Light/Dark“ angeklickt.</summary>
+    /// <summary>Select the system, light or dark theme.</summary>
     [RelayCommand]
-    private void SetTheme(ThemeChoice wahl) => Theme = wahl;
+    private void SetTheme(ThemeChoice choice) => Theme = choice;
 
-    // Für die Radio-Menüeinträge (Anzeige des Häkchens)
+    // Radio menu selection states.
     public bool ThemeSystem { get => Theme == ThemeChoice.System; set { if (value) Theme = ThemeChoice.System; } }
     public bool ThemeLight { get => Theme == ThemeChoice.Light; set { if (value) Theme = ThemeChoice.Light; } }
     public bool ThemeDark { get => Theme == ThemeChoice.Dark; set { if (value) Theme = ThemeChoice.Dark; } }
 
-    /// <summary>Setzt die Theme-Variante der Anwendung (System folgt dem Betriebssystem).</summary>
-    public static void ApplyTheme(ThemeChoice wahl)
+    /// <summary>Apply the theme variant, using the operating system theme for System.</summary>
+    public static void ApplyTheme(ThemeChoice choice)
     {
         if (Application.Current is { } app)
-            app.RequestedThemeVariant = wahl switch
+            app.RequestedThemeVariant = choice switch
             {
                 ThemeChoice.Light => ThemeVariant.Light,
                 ThemeChoice.Dark => ThemeVariant.Dark,
@@ -144,7 +144,7 @@ public partial class MainViewModel : ViewModelBase
             };
     }
 
-    /// <summary>Deutsch aktiv (Segment DE/EN); Änderung wirkt sofort und wird saved.</summary>
+    /// <summary>Select German or English and save the choice immediately.</summary>
     public bool IsGerman
     {
         get => Localization.Instance.Language == "de";
@@ -167,21 +167,21 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsEnglish));
     }
 
-    /// <summary>Vom Window gesetzt: speichert die Chart-Karte als PNG under dem Path.</summary>
+    /// <summary>Window callback that saves the chart as PNG.</summary>
     public Action<string>? ChartAsPng { get; set; }
 
-    /// <summary>Für den Export-Knopf: es gibt einen fertigen Lauf und kein Test läuft.</summary>
+    /// <summary>Export requires a completed run and no active test.</summary>
     public bool ExportAvailable => CanExport();
 
     private bool CanExport() => Live.CurrentResult is not null && !Live.IsRunning;
 
-    /// <summary>Exportiert den angezeigten Lauf; Parameter „csv“, „json“ oder „png“.</summary>
+    /// <summary>Export the current run in CSV, JSON or PNG format.</summary>
     [RelayCommand(CanExecute = nameof(CanExport))]
     private async Task ExportAsync(string format)
     {
         if (Live.CurrentResult is not { } result)
             return;
-        var path = await _auswahl.SaveAsAsync(Export.FileName(result), format);
+        var path = await _filePicker.SaveAsAsync(Export.FileName(result), format);
         if (path is null)
             return;
 
@@ -189,23 +189,23 @@ public partial class MainViewModel : ViewModelBase
         {
             switch (format)
             {
-                // UTF-8 mit BOM, damit Excel Umlaute und „↑“ richtig erkennt
+                // Use UTF-8 with BOM so Excel recognizes accented characters and arrows.
                 case "csv": await File.WriteAllTextAsync(path, Export.ToCsv(result), new UTF8Encoding(true)); break;
                 case "json": await File.WriteAllTextAsync(path, Export.ToJson(result)); break;
                 case "png": ChartAsPng?.Invoke(path); break;
             }
             var name = Path.GetFileName(path);
-            Live.ReportStatus(() => Localization.Instance.T("StatusExportiert", name));
+            Live.ReportStatus(() => Localization.Instance.T("StatusExported", name));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Live.ReportStatus(() => Localization.Instance["StatusExportFehler"], fehler: true);
+            Live.ReportStatus(() => Localization.Instance["StatusExportFailed"], isError: true);
         }
     }
 
-    /// <summary>Formatiert einen Durchsatz für Tooltips, z. B. „905,0 Mbit/s“.</summary>
+    /// <summary>Format throughput values for chart tooltips.</summary>
     internal static string FormatMbit(double mbit) => $"{mbit:N1} Mbit/s";
 
-    /// <summary>Formatiert einen Timestamp für Tooltips, z. B. „3 s“.</summary>
-    internal static string FormatSeconds(double sekunden) => $"{sekunden:0.#} s";
+    /// <summary>Format elapsed time for chart tooltips.</summary>
+    internal static string FormatSeconds(double seconds) => $"{seconds:0.#} s";
 }

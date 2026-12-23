@@ -11,7 +11,7 @@ namespace Iperf3Gui;
 
 public partial class App : Application
 {
-    /// <summary>DI-Container der Anwendung; steht nach dem Start zur Verfügung.</summary>
+    /// <summary>Application dependency injection container, available after initialization.</summary>
     public IServiceProvider Services { get; private set; } = null!;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -20,16 +20,16 @@ public partial class App : Application
     {
         Services = ConfigureServices();
 
-        // Gespeicherte Language und Darstellung vor dem ersten Window set
+        // Apply the saved language and theme before opening the first window.
         var settings = Services.GetRequiredService<ISettingsService>().Settings;
         Localization.Instance.Set(settings.Language);
         MainViewModel.ApplyTheme(settings.Theme);
 
-        // Hauptfenster aus dem Container holen, ViewModel wird injiziert
+        // Resolve the main window and inject its view model.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = Services.GetRequiredService<MainWindow>();
-            // Beim Terminate kein iperf3 zurücklassen, auch bei Disconnected über das System
+            // Stop child processes on application exit, including external termination.
             desktop.Exit += (_, _) => IperfRunner.StopAll();
         }
         AppDomain.CurrentDomain.ProcessExit += (_, _) => IperfRunner.StopAll();
@@ -38,13 +38,13 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Registriert Services, ViewModels und Views.</summary>
-    /// <param name="anpassen">Optional: Registrierungen ersetzen (z. B. Fakes in Tests).</param>
-    internal static ServiceProvider ConfigureServices(Action<IServiceCollection>? anpassen = null)
+    /// <summary>Register services, view models and views.</summary>
+    /// <param name="configure">Optional registration overrides, for example test doubles.</param>
+    internal static ServiceProvider ConfigureServices(Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
 
-        // Core-Services
+        // Core services.
         services.AddSingleton<ISettingsService>(_ => new JsonSettingsService());
         services.AddSingleton<IEnvironment, SystemEnvironment>();
         services.AddSingleton<IProcessStarter, ProcessStarter>();
@@ -53,11 +53,11 @@ public partial class App : Application
         services.AddTransient<IIperfRunner, IperfRunner>();
         services.AddTransient<IIperfTestService, IperfTestService>(); // eigener Runner je Test
 
-        // UI-Services: Dateiauswahl braucht das aktuelle Hauptfenster
+        // UI services use the current main window for file selection.
         services.AddSingleton<IFilePicker>(_ => new FilePicker(() =>
             (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
 
-        // ViewModels und Views
+        // View models and views.
         services.AddSingleton<Func<IIperfTestService>>(sp => () => sp.GetRequiredService<IIperfTestService>());
         services.AddSingleton<StartViewModel>();
         services.AddSingleton<TestConfigViewModel>();
@@ -66,7 +66,7 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 
-        anpassen?.Invoke(services);
+        configure?.Invoke(services);
         return services.BuildServiceProvider();
     }
 }

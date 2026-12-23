@@ -14,6 +14,6 @@ public class ErrorEventTests
     [InlineData("unable to connect to server: No route to host", ErrorKind.Unreachable)]
     [InlineData("iperf3: error - control socket has closed unexpectedly", ErrorKind.Disconnected)]
     [InlineData("iperf3: error - something new", ErrorKind.Other)]
-    public void Fehlertexte_werden_zugeordnet(string text, ErrorKind kind) =>
+    public void ErrorMessagesAreCategorized(string text, ErrorKind kind) =>
         Assert.Equal(kind, ErrorEvent.FromText(text).Kind);
 }

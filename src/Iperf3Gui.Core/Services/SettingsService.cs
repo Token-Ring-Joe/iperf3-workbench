@@ -3,20 +3,20 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Lädt und speichert die <see cref="AppSettings"/>.</summary>
+/// <summary>Load and save application settings.</summary>
 public interface ISettingsService
 {
     AppSettings Settings { get; }
     void Save();
 }
 
-/// <summary>Speichert die Settings als JSON im Benutzerprofil.</summary>
+/// <summary>Store settings as JSON in the user profile.</summary>
 public sealed class JsonSettingsService : ISettingsService
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _filePath;
 
-    /// <summary>Standardort: <c>%APPDATA%/Iperf3Gui/settings.json</c> bzw. <c>~/.config/Iperf3Gui/…</c>.</summary>
+    /// <summary>Default location within the user application-data directory, <c>Iperf3Gui/einstellungen.json</c>.</summary>
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Iperf3Gui", "einstellungen.json");
 
@@ -31,7 +31,7 @@ public sealed class JsonSettingsService : ISettingsService
     public void Save()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-        // Erst in eine Temp-FilePath schreiben, dann ersetzen: kein halbes JSON bei Absturz
+        // Write the new settings to a temporary file before replacing the old file.
         var temp = _filePath + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(Settings, JsonOptions));
         File.Move(temp, _filePath, overwrite: true);
@@ -47,7 +47,7 @@ public sealed class JsonSettingsService : ISettingsService
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            // Beschädigte oder gesperrte FilePath: mit Standardwerten starten
+            // Use default settings if the file is damaged or inaccessible.
             return new();
         }
     }

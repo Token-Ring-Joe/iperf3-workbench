@@ -60,6 +60,8 @@ public class ServerIntegrationTests
             Assert.Equal(2, starts.Count);
             Assert.Equal(2, ends.Count);
             Assert.All(starts, s => Assert.Equal("127.0.0.1", s.IncomingConfiguration!.Host));
+            Assert.False(starts[0].IncomingConfiguration!.Reverse);
+            Assert.True(starts[1].IncomingConfiguration!.Reverse);
             var forward = Assert.Single(ends[0].Summary);
             var reverse = Assert.Single(ends[1].Summary);
             Assert.Equal(Direction.Receive, forward.Direction);

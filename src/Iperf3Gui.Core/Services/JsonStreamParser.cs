@@ -3,10 +3,7 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>
-/// Liest die Ausgabe von <c>--json-stream</c> (ab iperf3 3.17): eine JSON-ParseLine je Ereignis,
-/// z. B. <c>{"event":"interval","data":{...}}</c>.
-/// </summary>
+/// <summary>Parse line-delimited JSON events from iperf3 3.17 and later.</summary>
 public sealed class JsonStreamParser(bool serverSide = false) : IIperfParser
 {
     private bool _reverse;
@@ -19,10 +16,10 @@ public sealed class JsonStreamParser(bool serverSide = false) : IIperfParser
         try
         {
             using var doc = JsonDocument.Parse(parseLine);
-            var wurzel = doc.RootElement;
-            if (!wurzel.TryGetProperty("event", out var ev))
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("event", out var ev))
                 return null;
-            wurzel.TryGetProperty("data", out var data);
+            root.TryGetProperty("data", out var data);
 
             return ev.GetString() switch
             {
@@ -35,7 +32,7 @@ public sealed class JsonStreamParser(bool serverSide = false) : IIperfParser
         }
         catch (JsonException)
         {
-            // Unvollständige oder fremde ParseLine ignorieren
+            // Ignore incomplete or unrelated lines.
             return null;
         }
     }
@@ -61,7 +58,7 @@ public sealed class JsonStreamParser(bool serverSide = false) : IIperfParser
             DurationSeconds = Math.Max(1, (int)(Number(ts, "duration") ?? 10)),
             Streams = Math.Max(1, (int)(Number(ts, "num_streams") ?? 1)),
             Protocol = ts.TryGetProperty("protocol", out var protocol) && protocol.GetString() == "UDP" ? Protocol.Udp : Protocol.Tcp,
-            Reverse = !_reverse && !bidirectional,
+            Reverse = _reverse,
             Bidirectional = bidirectional,
             OmitSeconds = (int?)Number(ts, "omit"),
             PacketSize = (int?)Number(ts, "blksize"),
@@ -83,59 +80,58 @@ public sealed class JsonStreamParser(bool serverSide = false) : IIperfParser
         return points.Count > 0 ? new IntervalEvent(points) : null;
     }
 
-    /// <summary>Hängt die Einzelwerte der Streams an, die zur selben Seite wie die Summe gehören.</summary>
-    private static Measurement WithStreams(Measurement parsePoint, JsonElement summe, JsonElement data)
+    /// <summary>Attach individual stream measurements for the matching direction.</summary>
+    private static Measurement WithStreams(Measurement point, JsonElement aggregate, JsonElement data)
     {
         if (!data.TryGetProperty("streams", out var streams) || streams.ValueKind != JsonValueKind.Array)
-            return parsePoint;
-        var seite = summe.TryGetProperty("sender", out var s) ? s.ValueKind == JsonValueKind.True : (bool?)null;
+            return point;
+        var senderSide = aggregate.TryGetProperty("sender", out var s) ? s.ValueKind == JsonValueKind.True : (bool?)null;
         var values = streams.EnumerateArray()
-            .Where(st => seite is null || (st.TryGetProperty("sender", out var x) && (x.ValueKind == JsonValueKind.True) == seite))
+            .Where(st => senderSide is null || (st.TryGetProperty("sender", out var x) && (x.ValueKind == JsonValueKind.True) == senderSide))
             .Select(st => Number(st, "bits_per_second"))
             .ToList();
         return values.Count > 1 && values.All(v => v.HasValue)
-            ? parsePoint with { StreamBits = values.Select(v => v!.Value).ToList() }
-            : parsePoint;
+            ? point with { StreamBits = values.Select(v => v!.Value).ToList() }
+            : point;
     }
 
     private CompletedEvent End(JsonElement data)
     {
         var points = new List<Measurement>();
 
-        // "sum_received" = tatsächlich angekommen (bei UDP mit Jitter/Loss), Retransmits aus "sum_sent".
-        // Das Feld "sender" ist in der Summary uneinheitlich, daher Direction aus dem Testmodus.
-        var haupt = _reverse != serverSide ? Direction.Receive : Direction.Send;
-        var gegen = haupt == Direction.Send ? Direction.Receive : Direction.Send;
-        foreach (var (receive, gesendet, direction) in new[]
+        // For clients use the receiver summary and the sender retransmissions. Server summaries use the local reporting direction because the remote fields may contain placeholders.
+        var primary = _reverse != serverSide ? Direction.Receive : Direction.Send;
+        var secondary = primary == Direction.Send ? Direction.Receive : Direction.Send;
+        foreach (var (receive, sentKey, direction) in new[]
                  {
-                     ("sum_received", "sum_sent", haupt),
-                     ("sum_received_bidir_reverse", "sum_sent_bidir_reverse", gegen),
+                     ("sum_received", "sum_sent", primary),
+                     ("sum_received_bidir_reverse", "sum_sent_bidir_reverse", secondary),
                  })
         {
             var localSender = serverSide && direction == Direction.Send;
-            var key = localSender ? gesendet : receive;
+            var key = localSender ? sentKey : receive;
             if (!data.TryGetProperty(key, out var e) || Number(e, "bits_per_second") is null)
                 continue;
             var p = ParsePoint(e, "seconds") with { Direction = direction };
-            if (!serverSide && data.TryGetProperty(gesendet, out var s) && s.TryGetProperty("retransmits", out var r))
+            if (!serverSide && data.TryGetProperty(sentKey, out var s) && s.TryGetProperty("retransmits", out var r))
                 p = p with { Retransmits = r.GetInt32() };
             if (localSender)
                 p = p with { JitterMs = null, LossPercent = null };
             points.Add(p);
         }
 
-        // Ältere Versionen liefern bei UDP nur "sum"
+        // Older UDP output sometimes contains only sum.
         if (points.Count == 0 && data.TryGetProperty("sum", out var udp) && Number(udp, "bits_per_second") is not null)
-            points.Add(ParsePoint(udp, "seconds") with { Direction = haupt });
+            points.Add(ParsePoint(udp, "seconds") with { Direction = primary });
 
         return new CompletedEvent(points);
     }
 
-    /// <summary>Liest einen Summenblock; Direction aus "sender" (true = dieser Host sendet).</summary>
-    private Measurement ParsePoint(JsonElement s, string zeitFeld)
+    /// <summary>Read a summary block; the sender flag identifies the local sending direction in interval data.</summary>
+    private Measurement ParsePoint(JsonElement s, string timeField)
     {
         var sender = s.TryGetProperty("sender", out var snd) ? snd.ValueKind == JsonValueKind.True : _reverse == serverSide;
-        return new Measurement(Number(s, zeitFeld) ?? 0, Number(s, "bits_per_second") ?? 0)
+        return new Measurement(Number(s, timeField) ?? 0, Number(s, "bits_per_second") ?? 0)
         {
             Direction = sender ? Direction.Send : Direction.Receive,
             Retransmits = s.TryGetProperty("retransmits", out var r) ? r.GetInt32() : null,

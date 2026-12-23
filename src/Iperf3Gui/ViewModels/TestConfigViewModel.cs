@@ -4,7 +4,7 @@ using Iperf3Gui.Core.Services;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>Testoptionen der Oberfläche; liefert daraus eine <see cref="TestConfig"/>.</summary>
+/// <summary>Editable test options that produce a <see cref="TestConfig"/>.</summary>
 public partial class TestConfigViewModel : ViewModelBase
 {
     private readonly ISettingsService _settings;
@@ -22,7 +22,7 @@ public partial class TestConfigViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(AggregateOnlyHint))]
     private decimal? _streams = 1;
 
-    /// <summary>Mehr Streams als Einzellinien möglich: Hinweis under dem Feld zeigen.</summary>
+    /// <summary>Show a hint when the stream count exceeds the individual line limit.</summary>
     public bool AggregateOnlyHint => Streams > LiveViewModel.MaxStreamLines;
 
     [ObservableProperty]
@@ -35,17 +35,17 @@ public partial class TestConfigViewModel : ViewModelBase
         set => IsTcp = !value;
     }
 
-    /// <summary>Reverse und Bidirectional schließen sich aus: eins setzt das andere zurück.</summary>
+    /// <summary>Reverse and bidirectional are mutually exclusive.</summary>
     [ObservableProperty] private bool _reverse;
     [ObservableProperty] private bool _bidirectional;
 
     partial void OnReverseChanged(bool value) { if (value) Bidirectional = false; }
     partial void OnBidirectionalChanged(bool value) { if (value) Reverse = false; }
 
-    /// <summary>UDP-Zielrate in Mbit/s.</summary>
+    /// <summary>UDP target rate in Mbit/s.</summary>
     [ObservableProperty] private decimal? _udpMbit = 100;
 
-    /// <summary>Paketgröße in Byte; leer = iperf3-Standard.</summary>
+    /// <summary>Packet or buffer size in bytes, or empty for the iperf3 default.</summary>
     [ObservableProperty] private decimal? _packetSize;
 
     [ObservableProperty] private string? _dscp;
@@ -65,17 +65,17 @@ public partial class TestConfigViewModel : ViewModelBase
     public bool BindAvailable => Advanced.Bind;
     public bool UnsupportedOptions => Advanced != AdvancedCapabilities.All || !BidirAvailable;
 
-    /// <summary>Bidirectional nur, wenn das installierte iperf3 es kann.</summary>
+    /// <summary>Bidirectional mode requires support from the installed iperf3.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UnsupportedOptions))]
     private bool _bidirAvailable = true;
 
     partial void OnBidirAvailableChanged(bool value) { if (!value) Bidirectional = false; }
 
-    /// <summary>Options während eines Tests sperren.</summary>
+    /// <summary>Disable configuration editing during a test.</summary>
     [ObservableProperty] private bool _isEditable = true;
 
-    /// <summary>Aktuelle Eingaben als Testkonfiguration.</summary>
+    /// <summary>Convert the current fields to a test configuration.</summary>
     public TestConfig ToConfig(bool supportedOnly = true) => new()
     {
         Host = Host.Trim(),
@@ -94,7 +94,7 @@ public partial class TestConfigViewModel : ViewModelBase
         BindAddress = (!supportedOnly || BindAvailable) ? BindAddress?.Trim() : null,
     };
 
-    /// <summary>Merkt sich die Eingaben für den nächsten Start.</summary>
+    /// <summary>Save the options for the next application start.</summary>
     public void Save()
     {
         _settings.Settings.LastConfiguration = ToConfig();

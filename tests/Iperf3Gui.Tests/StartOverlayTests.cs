@@ -11,7 +11,7 @@ public class StartOverlayTests
     private static readonly IperfStatus Outdated = new(IperfState.Outdated, "/usr/bin/iperf3", new IperfVersion(3, 16, 0));
 
     [AvaloniaFact]
-    public void Bereit_zeigt_kein_Overlay_und_Version_in_Statuszeile()
+    public void ReadyHidesOverlayAndShowsVersion()
     {
         var (window, services) = TestHelper.WindowWith(new FakeLocator(Ready));
         using var _ = services;
@@ -21,7 +21,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void NichtGefunden_zeigt_Overlay_mit_Installationshinweis()
+    public void MissingExecutableShowsInstallationOverlay()
     {
         var (window, services) = TestHelper.WindowWith(new FakeLocator(new IperfStatus(IperfState.NotFound)));
         using var _ = services;
@@ -37,7 +37,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void PfadUngueltig_hat_eigenen_Titel()
+    public void InvalidPathHasDistinctTitle()
     {
         var (window, services) = TestHelper.WindowWith(new FakeLocator(new IperfStatus(IperfState.InvalidPath)));
         using var _ = services;
@@ -47,7 +47,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void Veraltet_laesst_sich_wegklicken()
+    public void OutdatedWarningCanBeDismissed()
     {
         var (window, services) = TestHelper.WindowWith(new FakeLocator(Outdated));
         using var _ = services;
@@ -66,7 +66,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void Ausgewaehltes_iperf3_schliesst_Overlay()
+    public void ChoosingIperfClosesOverlay()
     {
         var locator = new FakeLocator(new IperfStatus(IperfState.NotFound)) { NachAuswahl = Ready };
         var (window, services) = TestHelper.WindowWith(locator, auswahl: "/opt/iperf3");
@@ -80,7 +80,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void Bestaetigung_wird_gespeichert_und_beim_naechsten_Start_beachtet()
+    public void AcknowledgementSurvivesRestart()
     {
         var settings = new FakeSettings();
         var (window, services) = TestHelper.WindowWith(new FakeLocator(Outdated), settings: settings);
@@ -97,7 +97,7 @@ public class StartOverlayTests
     }
 
     [AvaloniaFact]
-    public void Andere_alte_Version_zeigt_Hinweis_erneut()
+    public void DifferentOldVersionShowsWarningAgain()
     {
         var settings = new FakeSettings();
         settings.Settings.AcknowledgedOldVersion = "3.9";

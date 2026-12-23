@@ -2,24 +2,24 @@ using System.Diagnostics;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Ausgabe eines beendeten Prozesses.</summary>
+/// <summary>Output and exit code of a completed process.</summary>
 public sealed record ProcessOutput(int ExitCode, string StdOut, string StdErr);
 
-/// <summary>Startet kurze Prozesse und liefert deren Ausgabe (z. B. <c>iperf3 --version</c>).</summary>
+/// <summary>Run a short-lived process such as <c>iperf3 --version</c> and return its output.</summary>
 public interface IProcessStarter
 {
-    /// <returns><c>null</c>, wenn der Prozess nicht startet oder das TimeLimit überschreitet.</returns>
-    Task<ProcessOutput?> RunAsync(string filePath, string argumente, TimeSpan timeLimit, CancellationToken ct = default);
+    /// <returns><c>null</c> when startup fails or the timeout expires.</returns>
+    Task<ProcessOutput?> RunAsync(string filePath, string arguments, TimeSpan timeLimit, CancellationToken ct = default);
 }
 
-/// <summary>Echte Umsetzung über <see cref="Process"/>.</summary>
+/// <summary>Process-backed implementation.</summary>
 public sealed class ProcessStarter : IProcessStarter
 {
-    public async Task<ProcessOutput?> RunAsync(string filePath, string argumente, TimeSpan timeLimit, CancellationToken ct = default)
+    public async Task<ProcessOutput?> RunAsync(string filePath, string arguments, TimeSpan timeLimit, CancellationToken ct = default)
     {
-        using var prozess = new Process
+        using var process = new Process
         {
-            StartInfo = new ProcessStartInfo(filePath, argumente)
+            StartInfo = new ProcessStartInfo(filePath, arguments)
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -30,12 +30,12 @@ public sealed class ProcessStarter : IProcessStarter
 
         try
         {
-            if (!prozess.Start())
+            if (!process.Start())
                 return null;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            // FilePath ist kein ausführbares Executable oder fehlt die Berechtigung
+            // The file is not executable or permission is missing.
             return null;
         }
 
@@ -43,15 +43,15 @@ public sealed class ProcessStarter : IProcessStarter
         cts.CancelAfter(timeLimit);
         try
         {
-            var stdout = prozess.StandardOutput.ReadToEndAsync(cts.Token);
-            var stderr = prozess.StandardError.ReadToEndAsync(cts.Token);
-            await prozess.WaitForExitAsync(cts.Token);
-            return new ProcessOutput(prozess.ExitCode, await stdout, await stderr);
+            var stdout = process.StandardOutput.ReadToEndAsync(cts.Token);
+            var stderr = process.StandardError.ReadToEndAsync(cts.Token);
+            await process.WaitForExitAsync(cts.Token);
+            return new ProcessOutput(process.ExitCode, await stdout, await stderr);
         }
         catch (OperationCanceledException)
         {
-            // TimeLimit oder Disconnected: Prozess nicht weiterlaufen lassen
-            try { prozess.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            // Terminate the process on timeout or cancellation.
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
             ct.ThrowIfCancellationRequested();
             return null;
         }

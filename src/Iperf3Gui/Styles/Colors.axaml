@@ -1,0 +1,55 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Light and dark theme color palettes. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <Color x:Key="SystemAccentColor">#4F6BED</Color>
+      <Color x:Key="SystemAccentColorDark1">#4F6BED</Color>
+      <Color x:Key="SystemAccentColorDark2">#3F58D0</Color>
+      <Color x:Key="SystemAccentColorDark3">#3247B0</Color>
+      <SolidColorBrush x:Key="BackgroundColor" Color="#EEF2F8" />
+      <SolidColorBrush x:Key="CardColor" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="FieldColor" Color="#F3F5FA" />
+      <SolidColorBrush x:Key="PrimaryText" Color="#1F2937" />
+      <SolidColorBrush x:Key="SecondaryText" Color="#7A8599" />
+      <SolidColorBrush x:Key="Divider" Color="#E5E9F2" />
+      <Color x:Key="SendColor">#4F6BED</Color>
+      <Color x:Key="ReceiveColor">#14B8A6</Color>
+      <Color x:Key="ErrorColor">#E5484D</Color>
+      <!-- Colors for dashed comparison lines. -->
+      <Color x:Key="ComparisonColor1">#F59E0B</Color>
+      <Color x:Key="ComparisonColor2">#EC4899</Color>
+      <Color x:Key="ComparisonColor3">#64748B</Color>
+      <SolidColorBrush x:Key="Accent" Color="#4F6BED" />
+      <SolidColorBrush x:Key="AccentText" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SendBrush" Color="#4F6BED" />
+      <SolidColorBrush x:Key="ReceiveBrush" Color="#14B8A6" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="#E5484D" />
+      <BoxShadows x:Key="CardShadow">0 4 16 0 #140F2A5C</BoxShadows>
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <Color x:Key="SystemAccentColor">#22D3EE</Color>
+      <Color x:Key="SystemAccentColorLight1">#22D3EE</Color>
+      <Color x:Key="SystemAccentColorLight2">#67E3F5</Color>
+      <Color x:Key="SystemAccentColorLight3">#A5F0FA</Color>
+      <SolidColorBrush x:Key="BackgroundColor" Color="#0E1726" />
+      <SolidColorBrush x:Key="CardColor" Color="#16233A" />
+      <SolidColorBrush x:Key="FieldColor" Color="#1D2C47" />
+      <SolidColorBrush x:Key="PrimaryText" Color="#E8EEF6" />
+      <SolidColorBrush x:Key="SecondaryText" Color="#8A9BB4" />
+      <SolidColorBrush x:Key="Divider" Color="#24344F" />
+      <Color x:Key="SendColor">#22D3EE</Color>
+      <Color x:Key="ReceiveColor">#A78BFA</Color>
+      <Color x:Key="ErrorColor">#FF6B6B</Color>
+      <Color x:Key="ComparisonColor1">#FBBF24</Color>
+      <Color x:Key="ComparisonColor2">#F472B6</Color>
+      <Color x:Key="ComparisonColor3">#94A3B8</Color>
+      <SolidColorBrush x:Key="Accent" Color="#22D3EE" />
+      <SolidColorBrush x:Key="AccentText" Color="#0E1726" />
+      <SolidColorBrush x:Key="SendBrush" Color="#22D3EE" />
+      <SolidColorBrush x:Key="ReceiveBrush" Color="#A78BFA" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="#FF6B6B" />
+      <BoxShadows x:Key="CardShadow">0 4 16 0 #40000000</BoxShadows>
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

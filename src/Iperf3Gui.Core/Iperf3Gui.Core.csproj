@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Logik ohne UI-Bezug: Modelle, Services, Parser -->
+  <!-- UI-independent models, services and parsers. -->
   <PropertyGroup>
     <RootNamespace>Iperf3Gui.Core</RootNamespace>
   </PropertyGroup>

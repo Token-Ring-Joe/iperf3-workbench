@@ -1,12 +1,9 @@
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Betriebssystem, für das Pfade und Dateinamen gebildet werden.</summary>
+/// <summary>Operating system used to determine file and directory paths.</summary>
 public enum Platform { Windows, MacOS, Linux }
 
-/// <summary>
-/// Zugriff auf Dateisystem und Umgebungsvariablen; als Schnittstelle, damit der
-/// <see cref="IperfLocator"/> ohne echtes System testbar ist.
-/// </summary>
+/// <summary>Abstract file system and environment access so <see cref="IperfLocator"/> can be tested independently.</summary>
 public interface IEnvironment
 {
     Platform Platform { get; }
@@ -14,7 +11,7 @@ public interface IEnvironment
     string? EnvironmentVariable(string name);
 }
 
-/// <summary>Echte Umgebung des laufenden Prozesses.</summary>
+/// <summary>Environment of the running process.</summary>
 public sealed class SystemEnvironment : IEnvironment
 {
     public Platform Platform { get; } =

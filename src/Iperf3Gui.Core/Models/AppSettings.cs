@@ -1,36 +1,33 @@
 namespace Iperf3Gui.Core.Models;
 
-/// <summary>Dauerhaft gespeicherte Settings der Anwendung.</summary>
+/// <summary>Persistent application settings.</summary>
 public sealed class AppSettings
 {
-    /// <summary>Vom Nutzer gewählter Path zu iperf3; <c>null</c> = automatisch suchen.</summary>
+    /// <summary>User-selected iperf3 path; <c>null</c> enables automatic detection.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("IperfPfad")]
     public string? IperfPath { get; set; }
 
-    /// <summary>
-    /// iperf3-Version, für die der Hinweis „outdated“ bestätigt wurde. Bei einer anderen
-    /// Version erscheint der Hinweis erneut.
-    /// </summary>
+    /// <summary>The iperf3 version whose outdated warning was acknowledged. Show it again if the installed version changes.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("VeraltetBestaetigtFuerVersion")]
     public string? AcknowledgedOldVersion { get; set; }
 
-    /// <summary>Zuletzt genutzte Testeinstellungen (Host, Options), beim Start wiederhergestellt.</summary>
+    /// <summary>Most recently used test configuration, restored at startup.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("LetzteKonfiguration")]
     public TestConfig? LastConfiguration { get; set; }
 
-    /// <summary>Darstellung: System, Light oder Dark.</summary>
+    /// <summary>Theme preference: system, light or dark.</summary>
     public ThemeChoice Theme { get; set; } = ThemeChoice.System;
 
-    /// <summary>Language der Oberfläche („de“, „en“); <c>null</c> = Systemsprache.</summary>
+    /// <summary>UI language; <c>null</c> follows the system language.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("Sprache")]
     public string? Language { get; set; }
 
-    /// <summary>Einzellinien je Stream im Chart zeigen.</summary>
+    /// <summary>Show individual stream lines on the chart.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("StreamsZeigen")]
     public bool ShowStreams { get; set; }
 
     public List<TestProfile> Profiles { get; set; } = [];
 }
 
-/// <summary>Wahl der Darstellung.</summary>
+/// <summary>Theme selection.</summary>
 public enum ThemeChoice { System, Light, Dark }

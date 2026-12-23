@@ -34,7 +34,7 @@ public class ErrorHandlingTests
     [InlineData("konstruiert/fehler-host-unbekannt.jsonl", "Host unbekannt.")]
     [InlineData("konstruiert/fehler-zeitueberschreitung.jsonl", "Server antwortet nicht.")]
     [InlineData("konstruiert/fehler-abbruch.jsonl", "Verbindung abgebrochen.")]
-    public async Task Fehler_zeigt_kurze_Meldung(string filePath, string message)
+    public async Task ErrorDisplaysShortMessage(string filePath, string message)
     {
         var vm = await Run(new FileRunner(filePath));
         Assert.True(vm.Live.IsError);
@@ -44,14 +44,14 @@ public class ErrorHandlingTests
     }
 
     [AvaloniaFact]
-    public async Task Abbruch_behaelt_bisherige_Messwerte()
+    public async Task DisconnectPreservesMeasurements()
     {
         var vm = await Run(new FileRunner("konstruiert/fehler-abbruch.jsonl"));
         Assert.Equal(2, vm.Live.SendPoints.Count);
     }
 
     [AvaloniaFact]
-    public async Task Server_belegt_versucht_erneut_und_laeuft_dann()
+    public async Task BusyServerRetriesAndSucceeds()
     {
         var runner = new FileRunner("3.22.1/fehler-belegt.jsonl", "3.22.1/fehler-belegt.jsonl", "3.22.1/tcp.jsonl");
         var vm = await Run(runner);
@@ -62,7 +62,7 @@ public class ErrorHandlingTests
     }
 
     [AvaloniaFact]
-    public async Task Server_belegt_gibt_nach_drei_Versuchen_auf()
+    public async Task BusyServerStopsAfterThreeRetries()
     {
         var runner = new FileRunner("3.22.1/fehler-belegt.jsonl");
         var vm = await Run(runner);
@@ -73,7 +73,7 @@ public class ErrorHandlingTests
     }
 
     [AvaloniaFact]
-    public async Task Stopp_waehrend_Countdown_bricht_ab()
+    public async Task StopCancelsRetryCountdown()
     {
         var runner = new FileRunner("3.22.1/fehler-belegt.jsonl");
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), runner: runner);

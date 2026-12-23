@@ -2,5 +2,5 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>Basisklasse aller ViewModels (PropertyChanged über das MVVM Toolkit).</summary>
+/// <summary>Base class for view models, using MVVM Toolkit property notifications.</summary>
 public abstract class ViewModelBase : ObservableObject;

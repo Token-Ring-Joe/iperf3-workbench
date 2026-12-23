@@ -5,18 +5,15 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Exportiert einen Testlauf als CSV oder JSON.</summary>
+/// <summary>Export a test run to CSV or JSON.</summary>
 public static class Export
 {
-    /// <summary>
-    /// CSV mit einer ParseLine je Measurement. Trennzeichen und Dezimalzeichen folgen der Kultur
-    /// (deutsch: „;“ und „,“), damit Excel/LibreOffice die Spalten direkt erkennt.
-    /// </summary>
-    public static string ToCsv(TestResult e, CultureInfo? kultur = null)
+    /// <summary>One CSV row per measurement, using the current culture list separator and decimal formatting for spreadsheet compatibility.</summary>
+    public static string ToCsv(TestResult e, CultureInfo? culture = null)
     {
-        kultur ??= CultureInfo.CurrentCulture;
-        var t = kultur.TextInfo.ListSeparator;
-        string Number(double? w, string format) => w?.ToString(format, kultur) ?? "";
+        culture ??= CultureInfo.CurrentCulture;
+        var t = culture.TextInfo.ListSeparator;
+        string Number(double? w, string format) => w?.ToString(format, culture) ?? "";
 
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(t, "Sekunde", "Richtung", "Mbit/s", "Retransmits", "Jitter (ms)", "Verlust (%)"));
@@ -26,17 +23,17 @@ public static class Export
                 Number(p.Second, "0.###"),
                 p.Direction == Direction.Send ? "Senden" : "Empfangen",
                 Number(p.MbitPerSecond, "0.##"),
-                p.Retransmits?.ToString(kultur) ?? "",
+                p.Retransmits?.ToString(culture) ?? "",
                 Number(p.JitterMs, "0.###"),
                 Number(p.LossPercent, "0.##")));
         }
         return sb.ToString();
     }
 
-    /// <summary>Kompletter Lauf als eingerücktes JSON (gleiches Format wie im History).</summary>
+    /// <summary>Serialize the complete run as indented JSON using the history format.</summary>
     public static string ToJson(TestResult e) => JsonSerializer.Serialize(e, JsonHistoryStore.JsonOptions);
 
-    /// <summary>FileName ohne Endung, z. B. „iperf3_2026-12-12_1320_192.0.2.1“.</summary>
+    /// <summary>File name without extension, including test time and host.</summary>
     public static string FileName(TestResult e)
     {
         var host = string.Concat(e.Configuration.Host.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == ':' ? '_' : c));

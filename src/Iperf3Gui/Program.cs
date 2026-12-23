@@ -4,12 +4,12 @@ namespace Iperf3Gui;
 
 internal static class Program
 {
-    /// <summary>Einstiegspunkt der Desktop-Anwendung.</summary>
+    /// <summary>Desktop application entry point.</summary>
     [STAThread]
     public static void Main(string[] args) =>
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
-    /// <summary>Avalonia-Configuration; wird auch vom Designer genutzt.</summary>
+    /// <summary>Avalonia configuration shared with the designer.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()

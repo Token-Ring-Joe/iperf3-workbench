@@ -13,7 +13,7 @@ public class JsonStreamParserTests
         e.OfType<IntervalEvent>().SelectMany(i => i.Points).ToList();
 
     [Fact]
-    public void Tcp_liefert_Version_drei_Intervalle_und_Ende()
+    public void TcpReportsVersionIntervalsAndSummary()
     {
         var e = Parse("tcp.jsonl");
 
@@ -30,7 +30,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Parallel_nutzt_Summe_aller_Streams()
+    public void ParallelUsesAggregateOfAllStreams()
     {
         var points = Intervals(Parse("tcp-parallel.jsonl"));
         Assert.Equal(3, points.Count);
@@ -38,7 +38,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Reverse_ist_Empfangen()
+    public void ReverseIsReceive()
     {
         var e = Parse("tcp-reverse.jsonl");
         Assert.All(Intervals(e), p => Assert.Equal(Direction.Receive, p.Direction));
@@ -48,7 +48,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Bidir_liefert_beide_Richtungen_je_Intervall()
+    public void BidirectionalProducesBothDirectionsPerInterval()
     {
         var e = Parse("tcp-bidir.jsonl");
 
@@ -64,7 +64,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Udp_Sender_hat_live_keinen_Jitter_aber_in_der_Zusammenfassung()
+    public void UdpSenderReportsJitterOnlyInSummary()
     {
         var e = Parse("udp.jsonl");
         Assert.All(Intervals(e), p => { Assert.Null(p.JitterMs); Assert.Null(p.Retransmits); });
@@ -76,7 +76,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Udp_Reverse_hat_Jitter_und_Verlust_live()
+    public void ReverseUdpReportsLiveJitterAndLoss()
     {
         var points = Intervals(Parse("udp-reverse.jsonl"));
         Assert.All(points, p =>
@@ -91,14 +91,14 @@ public class JsonStreamParserTests
     [Theory]
     [InlineData("fehler-belegt.jsonl", ErrorKind.ServerBusy)]
     [InlineData("fehler-nicht-erreichbar.jsonl", ErrorKind.Unreachable)]
-    public void Fehler_kommen_vor_dem_leeren_Ende(string filePath, ErrorKind kind)
+    public void ErrorsPrecedeEmptyEnd(string filePath, ErrorKind kind)
     {
         var e = Parse(filePath);
         Assert.Equal(kind, Assert.IsType<ErrorEvent>(e[0]).Kind);
     }
 
     [Fact]
-    public void Textausgabe_322_wird_auch_gelesen()
+    public void TextOutput322IsSupported()
     {
         var e = TextParserTests.Parse(new TextParser(), "3.22.1/tcp.txt");
         Assert.Equal([853e6, 845e6, 873e6], Intervals(e).Select(p => p.BitsPerSecond));
@@ -106,7 +106,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Parallel_liefert_Werte_je_Stream()
+    public void ParallelRunReportsIndividualStreamValues()
     {
         var points = Parse("tcp-parallel.jsonl").OfType<IntervalEvent>().SelectMany(i => i.Points).ToList();
 
@@ -116,7 +116,7 @@ public class JsonStreamParserTests
     }
 
     [Fact]
-    public void Bidir_mit_einem_Stream_je_Richtung_hat_keine_Streamwerte()
+    public void BidirectionalSingleStreamHasNoIndividualStreamValues()
     {
         var points = Parse("tcp-bidir.jsonl").OfType<IntervalEvent>().SelectMany(i => i.Points);
         Assert.All(points, p => Assert.Null(p.StreamBits));

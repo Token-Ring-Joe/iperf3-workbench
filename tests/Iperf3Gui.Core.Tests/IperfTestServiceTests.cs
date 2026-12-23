@@ -36,7 +36,7 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Kompletter_Lauf_mit_json_stream()
+    public async Task CompleteRunWithJsonStream()
     {
         var runner = new FileRunner("3.22.1/tcp.jsonl");
         var e = await Collect(runner, new IperfVersion(3, 22, 1), new TestConfig { Host = "h", DurationSeconds = 3 }, TestContext.Current.CancellationToken);
@@ -48,14 +48,14 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Fehler_wird_letztes_Ereignis()
+    public async Task ErrorIsLastEvent()
     {
         var e = await Collect(new FileRunner("3.22.1/fehler-belegt.jsonl"), new IperfVersion(3, 22, 1), new TestConfig { Host = "h" }, TestContext.Current.CancellationToken);
         Assert.Equal(ErrorKind.ServerBusy, Assert.IsType<ErrorEvent>(Assert.Single(e)).Kind);
     }
 
     [Fact]
-    public async Task Textmodus_Fehler_auf_stderr()
+    public async Task TextModeHandlesStderrError()
     {
         var e = await Collect(new StderrRunner("iperf3: error - unable to connect to server: Connection refused"),
             new IperfVersion(3, 16, 0), new TestConfig { Host = "h" }, TestContext.Current.CancellationToken);
@@ -63,7 +63,7 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Ungueltige_Konfiguration_startet_keinen_Prozess()
+    public async Task InvalidConfigurationDoesNotStartProcess()
     {
         var runner = new FileRunner("3.22.1/tcp.jsonl");
         var e = await Collect(runner, new IperfVersion(3, 22, 1), new TestConfig { Host = "" }, TestContext.Current.CancellationToken);
@@ -72,7 +72,7 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Stopp_meldet_Gestoppt()
+    public async Task CancellationReportsStopped()
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var liste = new List<IperfEvent>();
@@ -113,7 +113,7 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Stille_Verbindung_meldet_Zeitueberschreitung()
+    public async Task SilentConnectionReportsTimeout()
     {
         var start = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "Testdaten", "3.22.1/tcp.jsonl")).First();
         var runner = new HangingRunner(start);
@@ -128,7 +128,7 @@ public class IperfTestServiceTests
     }
 
     [Fact]
-    public async Task Nutzerstopp_bleibt_Gestoppt_trotz_Waechter()
+    public async Task UserCancellationTakesPrecedenceOverWatchdog()
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cts.CancelAfter(100);

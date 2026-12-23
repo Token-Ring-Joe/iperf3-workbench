@@ -1,87 +1,95 @@
-# Iperf3Gui – iperf3 GUI for Windows, macOS and Linux
+# iperf3 Workbench
 
-Measure network throughput without the command line. Iperf3Gui is a free, open-source graphical client for [iperf3](https://github.com/esnet/iperf). Enter a server, click **Start** and watch live bandwidth charts for TCP and UDP tests.
+A desktop application for network engineers who run iperf3 tests regularly. Workbench launches your installed [iperf3](https://software.es.net/iperf/) executable, visualizes its output live and saves results for comparison.
 
-![Iperf3Gui main window with live throughput chart](docs/images/screenshot-light.png)
+![Client mode running a bidirectional TCP test on loopback](docs/images/screenshot-light.png)
 
 ## Features
 
-- **TCP and UDP tests** with duration, parallel streams, reverse mode (server sends) and bidirectional mode
-- **Live throughput chart** for send and receive, plus TCP retransmits or UDP jitter and packet loss
-- **History**: every run is saved, and you can overlay up to three earlier runs to compare them
-- **Export** to CSV (Excel/LibreOffice), JSON or PNG
-- **Clear error messages**, e.g. “server busy” with automatic retry
-- **Light/dark theme** and **English/German**, switchable at any time
+- TCP and UDP client tests with parallel streams, reverse and bidirectional modes.
+- Live throughput, retransmissions, jitter and packet loss where iperf3 reports them. Unavailable measurements appear as a dash.
+- Advanced client options including DSCP, TCP MSS, socket window size, warm-up omission and source binding. Unsupported options are disabled based on the detected executable.
+- Reusable named profiles and a live, copyable iperf3 command.
+- Built-in server mode with address and port selection, incoming tests and shared history. Live server charts require iperf3 3.17 or later. Older releases display the incoming test output.
+- History and up to three comparison overlays, with CSV, JSON and chart PNG exports.
+- Light and dark themes and English and German interface languages.
 
 <details>
 <summary>Dark theme</summary>
 
-![Iperf3Gui in dark theme](docs/images/screenshot-dark.png)
+![Dark theme with comparison history](docs/images/screenshot-dark.png)
+
 </details>
 
-## Requirements
+![Server mode listening for incoming tests](docs/images/screenshot-server.png)
 
-1. **iperf3** on your computer (3.17 or later recommended; older versions work with limited features)
-2. A reachable **iperf3 server**, e.g. a second machine on your network running `iperf3 -s`
+## Install
 
-| System | Install iperf3 |
-|---|---|
-| Windows | `choco install iperf3` or `scoop install iperf3` |
-| macOS | `brew install iperf3` |
-| Debian/Ubuntu | `sudo apt install iperf3` |
-| Fedora | `sudo dnf install iperf3` |
-| Arch | `sudo pacman -S iperf3` |
+Download the appropriate package from the [releases page](../../releases).
 
-The app finds iperf3 automatically. If it lives somewhere else, you can select it on first start.
+| Platform | Package | iperf3 installation |
+| --- | --- | --- |
+| Debian / Ubuntu (x64) | `.deb` or ZIP | The Debian package installs iperf3 as a dependency. ZIP users can run `sudo apt install iperf3`. |
+| Windows (x64) | Setup executable or portable ZIP | Install a [community build](https://github.com/ar51an/iperf3-win-builds/releases), then select `iperf3.exe` in Workbench if needed. |
+| macOS (Intel or Apple Silicon) | Corresponding ZIP | `brew install iperf3` |
 
-## Installation
+On Debian or Ubuntu, install the downloaded package with:
 
-Download the latest version from [Releases](../../releases/latest).
+```bash
+sudo apt install ./iperf3-workbench_0.1.0_amd64.deb
+```
 
-| System | File | How to |
-|---|---|---|
-| Windows | `…-win-x64-Setup.exe` | Run the installer. For a version without installation, unzip `…-portable.zip`. |
-| macOS (Apple Silicon) | `…-osx-arm64.zip` | Unzip and move `Iperf3Gui.app` to Applications. |
-| macOS (Intel) | `…-osx-x64.zip` | same as above |
-| Linux | `…-linux-x64.zip` | Unzip and run `Iperf3Gui` in the folder. |
+Start it from the application menu or run `iperf3-workbench`. For the Linux ZIP, extract it and launch `Iperf3Gui` in the extracted folder.
 
-The builds include .NET, so nothing else needs to be installed.
+The packages include the .NET runtime. An external iperf3 executable is required. Version 3.17 or newer provides live JSON output. Earlier versions use iperf3's human-readable output.
 
-**About security warnings:** the builds are not (always) code-signed.
-- *Windows:* SmartScreen warns on first start. Click “More info”, then “Run anyway”.
-- *macOS:* if the app does not open, right-click it and choose “Open”. Or run: `xattr -dr com.apple.quarantine /Applications/Iperf3Gui.app`
-- *Linux:* if the file does not start: `chmod +x Iperf3Gui`
+**Windows:** ESnet does [not officially support iperf3 on Windows](https://software.es.net/iperf/faq.html). Community builds can have limited options or different high-speed performance. Assess measurements accordingly.
 
-## Usage
+**macOS and Windows:** The initial builds use no paid signing certificate or Apple notarization. Windows SmartScreen and macOS Gatekeeper may display a warning. On Windows, use the SmartScreen information dialog to allow the program if you trust the downloaded build. On macOS, move the extracted app to Applications and approve it in Privacy & Security if prompted.
 
-1. Start `iperf3 -s` on the server.
-2. Enter the server address in the app, e.g. `192.168.1.10`.
-3. Choose TCP or UDP and the duration on the left, then click **Start**.
-4. Use **History** to view older runs or tick them to compare. **Export ▾** saves the run currently shown.
+## Run a test
 
-## Stored data
+1. Select **Client** and enter the iperf3 server address and port. A server can be started with `iperf3 -s` or using Workbench's **Server** mode.
+2. Select TCP or UDP, test duration, stream count and direction. Expand **Advanced** for the remaining options.
+3. Start the test and watch the graph. Use **Copy command** to run the equivalent configuration from a terminal.
+4. Save a reusable configuration using the profile menu next to the profile selector. Select a saved profile to restore it.
+5. Select a history run to inspect it, or check up to three previous runs to overlay their data.
 
-Settings (`einstellungen.json`) and history (`verlauf.json`) are stored here:
+In **Server** mode, enter a local bind address and port, then click Start. The default bind address is loopback for local testing. Enter an interface address to accept connections on that interface, or leave it empty to listen on all interfaces. With JSON-capable iperf3, completed incoming tests are saved to the same history using the perspective of the local server.
 
-| System | Folder |
-|---|---|
+For client summaries, Workbench uses throughput observed by the receiver and retransmissions reported by the sender. Server summaries use the measurements available to the local server. Charts use the actual interval times; warm-up intervals are omitted.
+
+## Data and build
+
+Settings and history are stored locally in the original project's compatible JSON format.
+
+| Platform | Folder |
+| --- | --- |
+| Linux | `~/.config/Iperf3Gui` |
 | Windows | `%APPDATA%\Iperf3Gui` |
 | macOS | `~/Library/Application Support/Iperf3Gui` |
-| Linux | `~/.config/Iperf3Gui` |
 
-No data is sent anywhere. The app only talks to the iperf3 server you enter.
+The application communicates with the iperf3 endpoint you select.
 
-## Build from source
-
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+Build from source with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
 
 ```bash
 dotnet run --project src/Iperf3Gui
-dotnet test
+dotnet test --solution Iperf3Gui.sln -c Release
 ```
 
-Developer docs (German): [concept](docs/Konzept.md), [milestones](docs/Meilensteine.md), [builds and releases](packaging/README.md).
+For real integration tests, start a loopback server in a separate terminal with `iperf3 -s -B 127.0.0.1`, then run:
 
-## License
+```bash
+IPERF3_SERVER=127.0.0.1 dotnet test --solution Iperf3Gui.sln -c Release
+```
 
-[GPL-3.0](LICENSE)
+[CI](../../actions) runs the tests on Linux, Windows and macOS. The integration suite compares the parsed output with the actual iperf3 measurements from the same tests. The macOS testing is automated on hosted runners.
+
+See [packaging instructions](packaging/README.md) for the release build process.
+
+## Attribution and license
+
+iperf3 Workbench is a public fork of [Malte007/iperf3_GUI](https://github.com/Malte007/iperf3_GUI). Thanks to Malte007 for the original Avalonia application, live charts, history and export implementation. The original commit history and GPL-3.0 license are retained.
+
+Source code and releases are available under [GPL-3.0](LICENSE).

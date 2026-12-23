@@ -1,41 +1,39 @@
 namespace Iperf3Gui.Core.Models;
 
-/// <summary>Direction eines Messwerts aus Sicht des Clients.</summary>
+/// <summary>Direction relative to the host running the application.</summary>
 public enum Direction
 {
-    /// <summary>Client sendet (Standard).</summary>
+    /// <summary>The local host sends data.</summary>
     [System.Text.Json.Serialization.JsonStringEnumMemberName("Senden")]
     Send,
 
-    /// <summary>Client empfängt (Reverse oder Rückkanal bei Bidirectional).</summary>
+    /// <summary>The local host receives data.</summary>
     [System.Text.Json.Serialization.JsonStringEnumMemberName("Empfangen")]
     Receive,
 }
 
-/// <summary>
-/// Ein Messwert eines iperf3-Intervalls (1 s), summiert über alle parallelen Streams.
-/// </summary>
-/// <param name="Second">End des Intervalls in Sekunden seit Teststart.</param>
-/// <param name="BitsPerSecond">Gemessener Durchsatz in Bit/s.</param>
+/// <summary>A measurement aggregated across parallel streams in an iperf3 interval.</summary>
+/// <param name="Second">Interval end in seconds since the test began.</param>
+/// <param name="BitsPerSecond">Measured throughput in bits per second.</param>
 public sealed record Measurement([property: System.Text.Json.Serialization.JsonPropertyName("Sekunde")] double Second, [property: System.Text.Json.Serialization.JsonPropertyName("BitsProSekunde")] double BitsPerSecond)
 {
-    /// <summary>Durchsatz in Mbit/s (Dezimal-Präfix wie bei iperf3).</summary>
+    /// <summary>Throughput in decimal Mbit/s.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("MbitProSekunde")]
     public double MbitPerSecond => BitsPerSecond / 1_000_000d;
 
     [System.Text.Json.Serialization.JsonPropertyName("Richtung")]
     public Direction Direction { get; init; } = Direction.Send;
 
-    /// <summary>TCP: Neuübertragungen im Interval (nur auf Senderseite bekannt).</summary>
+    /// <summary>TCP retransmissions reported by the sender.</summary>
     public int? Retransmits { get; init; }
 
-    /// <summary>UDP: Jitter in Milliseconds (nur auf Empfängerseite bekannt).</summary>
+    /// <summary>UDP jitter in milliseconds, reported by the receiver.</summary>
     public double? JitterMs { get; init; }
 
-    /// <summary>UDP: verlorene Pakete in Percent (nur auf Empfängerseite bekannt).</summary>
+    /// <summary>UDP packet loss percentage, reported by the receiver.</summary>
     [System.Text.Json.Serialization.JsonPropertyName("VerlustProzent")]
     public double? LossPercent { get; init; }
 
-    /// <summary>Durchsatz je Stream in Bit/s (Reihenfolge wie bei iperf3); nur bei mehreren Streams gesetzt.</summary>
+    /// <summary>Per-stream throughput in bits per second, in iperf3 order, when multiple streams are available.</summary>
     public IReadOnlyList<double>? StreamBits { get; init; }
 }

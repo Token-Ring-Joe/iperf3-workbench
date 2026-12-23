@@ -18,7 +18,7 @@ public class TextFieldStyleTests
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Fokussierte_Felder_behalten_Feldfarbe(bool dark)
+    public void FocusedFieldsKeepFieldColor(bool dark)
     {
         var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready));
         using var _ = s;
@@ -28,11 +28,11 @@ public class TextFieldStyleTests
             if (dark) vm.ThemeDark = true; else vm.ThemeLight = true;
             TestHelper.Render();
 
-            var feld = f.HostEingabe;
+            var feld = f.HostInput;
             feld.Focus();
-            var number = f.GetVisualDescendants().OfType<NumericUpDown>().First();
+            var number = f.GetVisualDescendants().OfType<NumericUpDown>().First(n => n.IsEffectivelyVisible);
             // Zahlenfeld per Mausklick fokussieren wie im echten Einsatz
-            var zahl2 = f.GetVisualDescendants().OfType<NumericUpDown>().Skip(1).First();
+            var zahl2 = f.GetVisualDescendants().OfType<NumericUpDown>().Where(n => n.IsEffectivelyVisible).Skip(1).First();
             var p2 = zahl2.TranslatePoint(new Point(zahl2.Bounds.Width / 2, zahl2.Bounds.Height / 2), f)!.Value;
             f.MouseDown(p2, MouseButton.Left);
             f.MouseUp(p2, MouseButton.Left);
@@ -51,7 +51,7 @@ public class TextFieldStyleTests
             using var bild = f.CaptureRenderedFrame()!;
             Screenshot.Save(bild, dark ? "textfelder-dark.png" : "textfelder-light.png");
 
-            var erwartet = ((ISolidColorBrush)f.FindResource(f.ActualThemeVariant, "KarteFeld")!).Color;
+            var erwartet = ((ISolidColorBrush)f.FindResource(f.ActualThemeVariant, "FieldColor")!).Color;
             foreach (var box in new Control[] { feld, number }.SelectMany(c => c.GetVisualDescendants().OfType<TextBox>().Prepend(c as TextBox)).OfType<TextBox>())
             {
                 var rahmen = box.GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_BorderElement");
