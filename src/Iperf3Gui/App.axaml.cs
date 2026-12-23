@@ -20,20 +20,20 @@ public partial class App : Application
     {
         Services = ConfigureServices();
 
-        // Gespeicherte Sprache und Darstellung vor dem ersten Fenster setzen
-        var einstellungen = Services.GetRequiredService<ISettingsService>().Einstellungen;
-        Lokalisierung.Instanz.Setzen(einstellungen.Sprache);
-        MainViewModel.ThemeAnwenden(einstellungen.Theme);
+        // Gespeicherte Language und Darstellung vor dem ersten Window set
+        var settings = Services.GetRequiredService<ISettingsService>().Settings;
+        Localization.Instance.Set(settings.Language);
+        MainViewModel.ApplyTheme(settings.Theme);
 
         // Hauptfenster aus dem Container holen, ViewModel wird injiziert
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.MainWindow = Services.GetRequiredService<MainWindow>();
-            // Beim Beenden kein iperf3 zurücklassen, auch bei Abbruch über das System
-            desktop.Exit += (_, _) => IperfRunner.AlleBeenden();
+            // Beim Terminate kein iperf3 zurücklassen, auch bei Disconnected über das System
+            desktop.Exit += (_, _) => IperfRunner.StopAll();
         }
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => IperfRunner.AlleBeenden();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => IperfRunner.AlleBeenden();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => IperfRunner.StopAll();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => IperfRunner.StopAll();
 
         base.OnFrameworkInitializationCompleted();
     }
@@ -46,15 +46,15 @@ public partial class App : Application
 
         // Core-Services
         services.AddSingleton<ISettingsService>(_ => new JsonSettingsService());
-        services.AddSingleton<IUmgebung, SystemUmgebung>();
-        services.AddSingleton<IProzessStarter, ProzessStarter>();
+        services.AddSingleton<IEnvironment, SystemEnvironment>();
+        services.AddSingleton<IProcessStarter, ProcessStarter>();
         services.AddSingleton<IIperfLocator, IperfLocator>();
-        services.AddSingleton<IVerlaufSpeicher>(_ => new JsonVerlaufSpeicher());
+        services.AddSingleton<IHistoryStore>(_ => new JsonHistoryStore());
         services.AddTransient<IIperfRunner, IperfRunner>();
         services.AddTransient<IIperfTestService, IperfTestService>(); // eigener Runner je Test
 
         // UI-Services: Dateiauswahl braucht das aktuelle Hauptfenster
-        services.AddSingleton<IDateiAuswahl>(_ => new DateiAuswahl(() =>
+        services.AddSingleton<IFilePicker>(_ => new FilePicker(() =>
             (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow));
 
         // ViewModels und Views
@@ -62,7 +62,7 @@ public partial class App : Application
         services.AddSingleton<StartViewModel>();
         services.AddSingleton<TestConfigViewModel>();
         services.AddSingleton<LiveViewModel>();
-        services.AddSingleton<VerlaufViewModel>();
+        services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<MainViewModel>();
         services.AddTransient<MainWindow>();
 

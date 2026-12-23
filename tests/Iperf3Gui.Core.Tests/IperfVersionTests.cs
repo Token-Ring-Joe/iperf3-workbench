@@ -11,8 +11,8 @@ public class IperfVersionTests
         var v = IperfVersion.Parse(text);
 
         Assert.Equal(new IperfVersion(3, 16, 0), v);
-        Assert.False(v!.UnterstuetztJsonStream);
-        Assert.True(v.UnterstuetztBidir);
+        Assert.False(v!.SupportsJsonStream);
+        Assert.True(v.SupportsBidir);
     }
 
     [Theory]
@@ -33,9 +33,9 @@ public class IperfVersionTests
     [Fact]
     public void Schwellen_stimmen()
     {
-        Assert.True(new IperfVersion(3, 17, 0).UnterstuetztJsonStream);
-        Assert.False(new IperfVersion(3, 6, 9).UnterstuetztBidir);
-        Assert.True(new IperfVersion(3, 7, 0).UnterstuetztBidir);
+        Assert.True(new IperfVersion(3, 17, 0).SupportsJsonStream);
+        Assert.False(new IperfVersion(3, 6, 9).SupportsBidir);
+        Assert.True(new IperfVersion(3, 7, 0).SupportsBidir);
         Assert.True(new IperfVersion(3, 10, 0) > new IperfVersion(3, 9, 5));
     }
 }

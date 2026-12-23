@@ -1,24 +1,24 @@
 namespace Iperf3Gui.Core.Models;
 
-/// <summary>Ergebnis der iperf3-Prüfung beim Start.</summary>
-public enum IperfZustand
+/// <summary>Result der iperf3-Prüfung beim Start.</summary>
+public enum IperfState
 {
     /// <summary>Gefunden, Version passt.</summary>
-    Bereit,
+    Ready,
 
-    /// <summary>Gefunden, aber älter als empfohlen; einige Funktionen fehlen.</summary>
-    Veraltet,
+    /// <summary>Gefunden, aber älter als recommended; einige Funktionen fehlen.</summary>
+    Outdated,
 
-    /// <summary>Weder im gespeicherten Pfad noch im PATH oder in bekannten Ordnern.</summary>
-    NichtGefunden,
+    /// <summary>Weder im gespeicherten Path noch im PATH oder in bekannten Ordnern.</summary>
+    NotFound,
 
-    /// <summary>Gespeicherter Pfad existiert nicht mehr und auch sonst nichts gefunden.</summary>
-    PfadUngueltig,
+    /// <summary>Gespeicherter Path existiert nicht mehr und auch sonst nichts gefunden.</summary>
+    InvalidPath,
 }
 
-/// <summary>Zustand, gefundener Pfad und Version.</summary>
-public sealed record IperfStatus(IperfZustand Zustand, string? Pfad = null, IperfVersion? Version = null)
+/// <summary>State, gefundener Path und Version.</summary>
+public sealed record IperfStatus(IperfState State, string? Path = null, IperfVersion? Version = null)
 {
-    /// <summary>iperf3 ist nutzbar (auch wenn veraltet).</summary>
-    public bool Nutzbar => Zustand is IperfZustand.Bereit or IperfZustand.Veraltet;
+    /// <summary>iperf3 ist usable (auch wenn outdated).</summary>
+    public bool Usable => State is IperfState.Ready or IperfState.Outdated;
 }

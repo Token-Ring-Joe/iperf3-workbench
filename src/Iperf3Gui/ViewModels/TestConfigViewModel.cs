@@ -12,81 +12,81 @@ public partial class TestConfigViewModel : ViewModelBase
     public TestConfigViewModel(ISettingsService settings)
     {
         _settings = settings;
-        Uebernehmen(settings.Einstellungen.LetzteKonfiguration ?? new TestConfig());
+        ApplyConfig(settings.Settings.LastConfiguration ?? new TestConfig());
     }
 
     [ObservableProperty] private string _host = "";
     [ObservableProperty] private decimal? _port = 5201;
-    [ObservableProperty] private decimal? _dauer = 10;
+    [ObservableProperty] private decimal? _duration = 10;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NurSummeHinweis))]
+    [NotifyPropertyChangedFor(nameof(AggregateOnlyHint))]
     private decimal? _streams = 1;
 
-    /// <summary>Mehr Streams als Einzellinien möglich: Hinweis unter dem Feld zeigen.</summary>
-    public bool NurSummeHinweis => Streams > LiveViewModel.MaxStreamLinien;
+    /// <summary>Mehr Streams als Einzellinien möglich: Hinweis under dem Feld zeigen.</summary>
+    public bool AggregateOnlyHint => Streams > LiveViewModel.MaxStreamLines;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IstUdp))]
-    private bool _istTcp = true;
+    [NotifyPropertyChangedFor(nameof(IsUdp))]
+    private bool _isTcp = true;
 
-    public bool IstUdp
+    public bool IsUdp
     {
-        get => !IstTcp;
-        set => IstTcp = !value;
+        get => !IsTcp;
+        set => IsTcp = !value;
     }
 
-    /// <summary>Reverse und Bidirektional schließen sich aus: eins setzt das andere zurück.</summary>
+    /// <summary>Reverse und Bidirectional schließen sich aus: eins setzt das andere zurück.</summary>
     [ObservableProperty] private bool _reverse;
-    [ObservableProperty] private bool _bidirektional;
+    [ObservableProperty] private bool _bidirectional;
 
-    partial void OnReverseChanged(bool value) { if (value) Bidirektional = false; }
-    partial void OnBidirektionalChanged(bool value) { if (value) Reverse = false; }
+    partial void OnReverseChanged(bool value) { if (value) Bidirectional = false; }
+    partial void OnBidirectionalChanged(bool value) { if (value) Reverse = false; }
 
     /// <summary>UDP-Zielrate in Mbit/s.</summary>
     [ObservableProperty] private decimal? _udpMbit = 100;
 
     /// <summary>Paketgröße in Byte; leer = iperf3-Standard.</summary>
-    [ObservableProperty] private decimal? _paketGroesse;
+    [ObservableProperty] private decimal? _packetSize;
 
-    /// <summary>Bidirektional nur, wenn das installierte iperf3 es kann.</summary>
-    [ObservableProperty] private bool _bidirVerfuegbar = true;
+    /// <summary>Bidirectional nur, wenn das installierte iperf3 es kann.</summary>
+    [ObservableProperty] private bool _bidirAvailable = true;
 
-    partial void OnBidirVerfuegbarChanged(bool value) { if (!value) Bidirektional = false; }
+    partial void OnBidirAvailableChanged(bool value) { if (!value) Bidirectional = false; }
 
-    /// <summary>Optionen während eines Tests sperren.</summary>
-    [ObservableProperty] private bool _bearbeitbar = true;
+    /// <summary>Options während eines Tests sperren.</summary>
+    [ObservableProperty] private bool _isEditable = true;
 
     /// <summary>Aktuelle Eingaben als Testkonfiguration.</summary>
-    public TestConfig AlsKonfiguration() => new()
+    public TestConfig ToConfig() => new()
     {
         Host = Host.Trim(),
         Port = (int)(Port ?? 5201),
-        DauerSekunden = (int)(Dauer ?? 10),
+        DurationSeconds = (int)(Duration ?? 10),
         Streams = (int)(Streams ?? 1),
-        Protokoll = IstUdp ? Protokoll.Udp : Protokoll.Tcp,
+        Protocol = IsUdp ? Protocol.Udp : Protocol.Tcp,
         Reverse = Reverse,
-        Bidirektional = Bidirektional,
-        UdpBitsProSekunde = (long)((UdpMbit ?? 100) * 1_000_000m),
-        PaketGroesse = PaketGroesse is { } g ? (int)g : null,
+        Bidirectional = Bidirectional,
+        UdpBitsPerSecond = (long)((UdpMbit ?? 100) * 1_000_000m),
+        PacketSize = PacketSize is { } g ? (int)g : null,
     };
 
     /// <summary>Merkt sich die Eingaben für den nächsten Start.</summary>
-    public void Speichern()
+    public void Save()
     {
-        _settings.Einstellungen.LetzteKonfiguration = AlsKonfiguration();
-        _settings.Speichern();
+        _settings.Settings.LastConfiguration = ToConfig();
+        _settings.Save();
     }
 
-    private void Uebernehmen(TestConfig c)
+    private void ApplyConfig(TestConfig c)
     {
         Host = c.Host;
         Port = c.Port;
-        Dauer = c.DauerSekunden;
+        Duration = c.DurationSeconds;
         Streams = c.Streams;
-        IstTcp = c.Protokoll == Protokoll.Tcp;
+        IsTcp = c.Protocol == Protocol.Tcp;
         Reverse = c.Reverse;
-        Bidirektional = c.Bidirektional;
-        UdpMbit = c.UdpBitsProSekunde / 1_000_000m;
-        PaketGroesse = c.PaketGroesse;
+        Bidirectional = c.Bidirectional;
+        UdpMbit = c.UdpBitsPerSecond / 1_000_000m;
+        PacketSize = c.PacketSize;
     }
 }

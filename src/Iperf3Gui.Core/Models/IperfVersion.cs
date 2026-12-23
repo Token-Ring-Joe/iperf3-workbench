@@ -7,25 +7,25 @@ namespace Iperf3Gui.Core.Models;
 /// </summary>
 public sealed partial record IperfVersion(int Major, int Minor, int Patch) : IComparable<IperfVersion>
 {
-    /// <summary>Ab dieser Version gibt es <c>--json-stream</c> (Live-Werte als JSON).</summary>
-    public static readonly IperfVersion JsonStreamAb = new(3, 17, 0);
+    /// <summary>Ab dieser Version gibt es <c>--json-stream</c> (Live-Values als JSON).</summary>
+    public static readonly IperfVersion JsonStreamSince = new(3, 17, 0);
 
     /// <summary>Ab dieser Version gibt es <c>--bidir</c>.</summary>
-    public static readonly IperfVersion BidirAb = new(3, 7, 0);
+    public static readonly IperfVersion BidirSince = new(3, 7, 0);
 
     /// <summary>Ab dieser Version gibt es <c>--connect-timeout</c>.</summary>
-    public static readonly IperfVersion ConnectTimeoutAb = new(3, 2, 0);
+    public static readonly IperfVersion ConnectTimeoutSince = new(3, 2, 0);
 
     /// <summary>Empfohlene Mindestversion; darunter erscheint ein Warnhinweis.</summary>
-    public static readonly IperfVersion Empfohlen = JsonStreamAb;
+    public static readonly IperfVersion Recommended = JsonStreamSince;
 
-    public bool UnterstuetztJsonStream => this >= JsonStreamAb;
-    public bool UnterstuetztBidir => this >= BidirAb;
-    public bool UnterstuetztConnectTimeout => this >= ConnectTimeoutAb;
+    public bool SupportsJsonStream => this >= JsonStreamSince;
+    public bool SupportsBidir => this >= BidirSince;
+    public bool SupportsConnectTimeout => this >= ConnectTimeoutSince;
 
-    // Erste Zeile z. B. "iperf 3.16 (cJSON 1.7.15)" oder "iperf 3.17.1 (cJSON 1.7.15)"
+    // Erste ParseLine z. B. "iperf 3.16 (cJSON 1.7.15)" oder "iperf 3.17.1 (cJSON 1.7.15)"
     [GeneratedRegex(@"^\s*iperf\s+(?<maj>\d+)\.(?<min>\d+)(?:\.(?<pat>\d+))?", RegexOptions.Multiline)]
-    private static partial Regex VersionsMuster();
+    private static partial Regex VersionPattern();
 
     /// <summary>Liest die Version aus der Ausgabe von <c>iperf3 --version</c>.</summary>
     /// <returns><c>null</c>, wenn die Ausgabe nicht von iperf3 stammt.</returns>
@@ -34,7 +34,7 @@ public sealed partial record IperfVersion(int Major, int Minor, int Patch) : ICo
         if (string.IsNullOrWhiteSpace(ausgabe))
             return null;
 
-        var m = VersionsMuster().Match(ausgabe);
+        var m = VersionPattern().Match(ausgabe);
         if (!m.Success || m.Groups["maj"].Value != "3")
             return null;
 

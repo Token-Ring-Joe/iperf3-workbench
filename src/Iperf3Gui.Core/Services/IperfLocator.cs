@@ -5,108 +5,108 @@ namespace Iperf3Gui.Core.Services;
 /// <summary>Sucht ein installiertes iperf3 und prüft dessen Version.</summary>
 public interface IIperfLocator
 {
-    /// <summary>Sucht in der Reihenfolge: gespeicherter Pfad, PATH, bekannte Ordner.</summary>
-    Task<IperfStatus> PruefenAsync(CancellationToken ct = default);
+    /// <summary>Sucht in der Reihenfolge: gespeicherter Path, PATH, bekannte Ordner.</summary>
+    Task<IperfStatus> CheckAsync(CancellationToken ct = default);
 
-    /// <summary>Prüft einen vom Nutzer gewählten Pfad und speichert ihn, wenn er gültig ist.</summary>
-    Task<IperfStatus> PfadUebernehmenAsync(string pfad, CancellationToken ct = default);
+    /// <summary>Prüft einen vom Nutzer gewählten Path und speichert ihn, wenn er gültig ist.</summary>
+    Task<IperfStatus> AcceptPathAsync(string path, CancellationToken ct = default);
 }
 
-public sealed class IperfLocator(ISettingsService settings, IProzessStarter prozesse, IUmgebung umgebung) : IIperfLocator
+public sealed class IperfLocator(ISettingsService settings, IProcessStarter prozesse, IEnvironment umgebung) : IIperfLocator
 {
-    private static readonly TimeSpan Zeitlimit = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan TimeLimit = TimeSpan.FromSeconds(5);
 
-    private string ProgrammName => umgebung.Plattform == Plattform.Windows ? "iperf3.exe" : "iperf3";
+    private string ExecutableName => umgebung.Platform == Platform.Windows ? "iperf3.exe" : "iperf3";
 
-    public async Task<IperfStatus> PruefenAsync(CancellationToken ct = default)
+    public async Task<IperfStatus> CheckAsync(CancellationToken ct = default)
     {
-        var gespeichert = settings.Einstellungen.IperfPfad;
+        var saved = settings.Settings.IperfPath;
         var gespeichertUngueltig = false;
 
-        // 1) Gespeicherter Pfad hat Vorrang
-        if (!string.IsNullOrWhiteSpace(gespeichert))
+        // 1) Gespeicherter Path hat Vorrang
+        if (!string.IsNullOrWhiteSpace(saved))
         {
-            var status = await KandidatPruefenAsync(gespeichert, ct);
+            var status = await CheckCandidateAsync(saved, ct);
             if (status is not null)
                 return status;
             gespeichertUngueltig = true;
         }
 
         // 2) PATH, 3) bekannte Ordner; doppelte Einträge nur einmal prüfen
-        foreach (var kandidat in Kandidaten().Distinct(VergleichFuerPlattform()))
+        foreach (var kandidat in Candidates().Distinct(PlatformComparison()))
         {
-            var status = await KandidatPruefenAsync(kandidat, ct);
+            var status = await CheckCandidateAsync(kandidat, ct);
             if (status is not null)
                 return status;
         }
 
-        return new IperfStatus(gespeichertUngueltig ? IperfZustand.PfadUngueltig : IperfZustand.NichtGefunden);
+        return new IperfStatus(gespeichertUngueltig ? IperfState.InvalidPath : IperfState.NotFound);
     }
 
-    public async Task<IperfStatus> PfadUebernehmenAsync(string pfad, CancellationToken ct = default)
+    public async Task<IperfStatus> AcceptPathAsync(string path, CancellationToken ct = default)
     {
-        var status = await KandidatPruefenAsync(pfad, ct);
+        var status = await CheckCandidateAsync(path, ct);
         if (status is null)
-            return new IperfStatus(IperfZustand.PfadUngueltig, pfad);
+            return new IperfStatus(IperfState.InvalidPath, path);
 
-        settings.Einstellungen.IperfPfad = pfad;
-        settings.Speichern();
+        settings.Settings.IperfPath = path;
+        settings.Save();
         return status;
     }
 
-    /// <summary>Liefert den Status, wenn unter dem Pfad ein lauffähiges iperf3 liegt, sonst <c>null</c>.</summary>
-    private async Task<IperfStatus?> KandidatPruefenAsync(string pfad, CancellationToken ct)
+    /// <summary>Liefert den Status, wenn under dem Path ein lauffähiges iperf3 liegt, sonst <c>null</c>.</summary>
+    private async Task<IperfStatus?> CheckCandidateAsync(string path, CancellationToken ct)
     {
-        if (!umgebung.DateiExistiert(pfad))
+        if (!umgebung.FileExists(path))
             return null;
 
-        var ausgabe = await prozesse.AusfuehrenAsync(pfad, "--version", Zeitlimit, ct);
+        var ausgabe = await prozesse.RunAsync(path, "--version", TimeLimit, ct);
         var version = IperfVersion.Parse(ausgabe?.StdOut) ?? IperfVersion.Parse(ausgabe?.StdErr);
         if (version is null)
             return null;
 
-        var zustand = version >= IperfVersion.Empfohlen ? IperfZustand.Bereit : IperfZustand.Veraltet;
-        return new IperfStatus(zustand, pfad, version);
+        var state = version >= IperfVersion.Recommended ? IperfState.Ready : IperfState.Outdated;
+        return new IperfStatus(state, path, version);
     }
 
-    /// <summary>Alle Kandidaten aus PATH und den bekannten Ordnern des Betriebssystems.</summary>
-    private IEnumerable<string> Kandidaten()
+    /// <summary>Alle Candidates aus PATH und den bekannten Ordnern des Betriebssystems.</summary>
+    private IEnumerable<string> Candidates()
     {
-        var trenner = umgebung.Plattform == Plattform.Windows ? ';' : ':';
-        var pathOrdner = (umgebung.Variable("PATH") ?? "")
+        var trenner = umgebung.Platform == Platform.Windows ? ';' : ':';
+        var pathOrdner = (umgebung.EnvironmentVariable("PATH") ?? "")
             .Split(trenner, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(o => o.Trim('"'));
 
-        return pathOrdner.Concat(BekannteOrdner())
+        return pathOrdner.Concat(KnownDirectories())
             .Where(o => !string.IsNullOrWhiteSpace(o))
-            .Select(o => Verbinden(o, ProgrammName));
+            .Select(o => Combine(o, ExecutableName));
     }
 
-    private IEnumerable<string> BekannteOrdner() => umgebung.Plattform switch
+    private IEnumerable<string> KnownDirectories() => umgebung.Platform switch
     {
-        Plattform.Windows =>
+        Platform.Windows =>
         [
-            Unter("ProgramFiles", "iperf3"),
-            Unter("ProgramFiles(x86)", "iperf3"),
-            Unter("USERPROFILE", @"scoop\shims"),
-            Unter("ProgramData", @"chocolatey\bin"),
-            Unter("LOCALAPPDATA", @"Microsoft\WinGet\Links"),
+            Under("ProgramFiles", "iperf3"),
+            Under("ProgramFiles(x86)", "iperf3"),
+            Under("USERPROFILE", @"scoop\shims"),
+            Under("ProgramData", @"chocolatey\bin"),
+            Under("LOCALAPPDATA", @"Microsoft\WinGet\Links"),
         ],
-        Plattform.MacOS => ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"],
+        Platform.MacOS => ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"],
         _ => ["/usr/bin", "/usr/local/bin", "/snap/bin"],
     };
 
-    /// <summary>Ordner unterhalb einer Umgebungsvariable; leer, wenn die Variable fehlt.</summary>
-    private string Unter(string variable, string unterordner) =>
-        umgebung.Variable(variable) is { Length: > 0 } basis ? Verbinden(basis, unterordner) : "";
+    /// <summary>Ordner unterhalb einer Umgebungsvariable; leer, wenn die EnvironmentVariable fehlt.</summary>
+    private string Under(string environmentVariable, string unterordner) =>
+        umgebung.EnvironmentVariable(environmentVariable) is { Length: > 0 } basis ? Combine(basis, unterordner) : "";
 
     /// <summary>Verbindet Pfade mit dem Trenner der Zielplattform (unabhängig vom Testsystem).</summary>
-    private string Verbinden(string ordner, string name)
+    private string Combine(string ordner, string name)
     {
-        var sep = umgebung.Plattform == Plattform.Windows ? '\\' : '/';
+        var sep = umgebung.Platform == Platform.Windows ? '\\' : '/';
         return ordner.TrimEnd('/', '\\') + sep + name;
     }
 
-    private StringComparer VergleichFuerPlattform() =>
-        umgebung.Plattform == Plattform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private StringComparer PlatformComparison() =>
+        umgebung.Platform == Platform.Windows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 }

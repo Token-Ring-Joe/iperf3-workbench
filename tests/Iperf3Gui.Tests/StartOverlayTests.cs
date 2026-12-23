@@ -7,91 +7,91 @@ namespace Iperf3Gui.Tests;
 
 public class StartOverlayTests
 {
-    private static readonly IperfStatus Bereit = new(IperfZustand.Bereit, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
-    private static readonly IperfStatus Veraltet = new(IperfZustand.Veraltet, "/usr/bin/iperf3", new IperfVersion(3, 16, 0));
+    private static readonly IperfStatus Ready = new(IperfState.Ready, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
+    private static readonly IperfStatus Outdated = new(IperfState.Outdated, "/usr/bin/iperf3", new IperfVersion(3, 16, 0));
 
     [AvaloniaFact]
     public void Bereit_zeigt_kein_Overlay_und_Version_in_Statuszeile()
     {
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Bereit));
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(Ready));
         using var _ = services;
 
-        Assert.False(fenster.Overlay.IsVisible);
-        Assert.Equal("iperf3 3.22.1 · /usr/bin/iperf3", fenster.StatusText.Text);
+        Assert.False(window.Overlay.IsVisible);
+        Assert.Equal("iperf3 3.22.1 · /usr/bin/iperf3", window.StatusText.Text);
     }
 
     [AvaloniaFact]
     public void NichtGefunden_zeigt_Overlay_mit_Installationshinweis()
     {
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(new IperfStatus(IperfZustand.NichtGefunden)));
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(new IperfStatus(IperfState.NotFound)));
         using var _ = services;
 
-        Assert.True(fenster.Overlay.IsVisible);
-        var vm = (StartViewModel)fenster.Overlay.DataContext!;
-        Assert.Equal("iperf3 nicht gefunden", vm.Titel);
-        Assert.Contains("apt install iperf3", vm.InstallHinweis);
-        Assert.False(vm.KannFortfahren);
+        Assert.True(window.Overlay.IsVisible);
+        var vm = (StartViewModel)window.Overlay.DataContext!;
+        Assert.Equal("iperf3 nicht gefunden", vm.Title);
+        Assert.Contains("apt install iperf3", vm.InstallHint);
+        Assert.False(vm.CanContinue);
 
-        using var frame = fenster.CaptureRenderedFrame()!;
-        Screenshot.Speichern(frame, "overlay-nicht-gefunden.png");
+        using var frame = window.CaptureRenderedFrame()!;
+        Screenshot.Save(frame, "overlay-nicht-gefunden.png");
     }
 
     [AvaloniaFact]
     public void PfadUngueltig_hat_eigenen_Titel()
     {
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(new IperfStatus(IperfZustand.PfadUngueltig)));
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(new IperfStatus(IperfState.InvalidPath)));
         using var _ = services;
 
-        Assert.True(fenster.Overlay.IsVisible);
-        Assert.Equal("iperf3-Pfad ungültig", ((StartViewModel)fenster.Overlay.DataContext!).Titel);
+        Assert.True(window.Overlay.IsVisible);
+        Assert.Equal("iperf3-Pfad ungültig", ((StartViewModel)window.Overlay.DataContext!).Title);
     }
 
     [AvaloniaFact]
     public void Veraltet_laesst_sich_wegklicken()
     {
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet));
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(Outdated));
         using var _ = services;
-        var vm = (StartViewModel)fenster.Overlay.DataContext!;
+        var vm = (StartViewModel)window.Overlay.DataContext!;
 
-        Assert.True(fenster.Overlay.IsVisible);
-        Assert.True(vm.KannFortfahren);
+        Assert.True(window.Overlay.IsVisible);
+        Assert.True(vm.CanContinue);
         Assert.Contains("3.17", vm.Text);
-        using (var frame = fenster.CaptureRenderedFrame()!)
-            Screenshot.Speichern(frame, "overlay-veraltet.png");
+        using (var frame = window.CaptureRenderedFrame()!)
+            Screenshot.Save(frame, "overlay-outdated.png");
 
-        vm.FortfahrenCommand.Execute(null);
-        TestHilfe.Rendern();
+        vm.ContinueCommand.Execute(null);
+        TestHelper.Render();
 
-        Assert.False(fenster.Overlay.IsVisible);
+        Assert.False(window.Overlay.IsVisible);
     }
 
     [AvaloniaFact]
     public void Ausgewaehltes_iperf3_schliesst_Overlay()
     {
-        var locator = new FakeLocator(new IperfStatus(IperfZustand.NichtGefunden)) { NachAuswahl = Bereit };
-        var (fenster, services) = TestHilfe.FensterMit(locator, auswahl: "/opt/iperf3");
+        var locator = new FakeLocator(new IperfStatus(IperfState.NotFound)) { NachAuswahl = Ready };
+        var (window, services) = TestHelper.WindowWith(locator, auswahl: "/opt/iperf3");
         using var _ = services;
-        var vm = (StartViewModel)fenster.Overlay.DataContext!;
+        var vm = (StartViewModel)window.Overlay.DataContext!;
 
-        vm.PfadWaehlenCommand.Execute(null);
-        TestHilfe.Rendern();
+        vm.ChoosePathCommand.Execute(null);
+        TestHelper.Render();
 
-        Assert.False(fenster.Overlay.IsVisible);
+        Assert.False(window.Overlay.IsVisible);
     }
 
     [AvaloniaFact]
     public void Bestaetigung_wird_gespeichert_und_beim_naechsten_Start_beachtet()
     {
         var settings = new FakeSettings();
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
-        ((StartViewModel)fenster.Overlay.DataContext!).FortfahrenCommand.Execute(null);
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(Outdated), settings: settings);
+        ((StartViewModel)window.Overlay.DataContext!).ContinueCommand.Execute(null);
         services.Dispose();
 
-        Assert.Equal("3.16", settings.Einstellungen.VeraltetBestaetigtFuerVersion);
-        Assert.Equal(1, settings.Gespeichert);
+        Assert.Equal("3.16", settings.Settings.AcknowledgedOldVersion);
+        Assert.Equal(1, settings.Saved);
 
-        // Zweiter Start mit denselben Einstellungen: kein Hinweis mehr
-        var (fenster2, services2) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
+        // Zweiter Start mit denselben Settings: kein Hinweis mehr
+        var (fenster2, services2) = TestHelper.WindowWith(new FakeLocator(Outdated), settings: settings);
         using var _ = services2;
         Assert.False(fenster2.Overlay.IsVisible);
     }
@@ -100,10 +100,10 @@ public class StartOverlayTests
     public void Andere_alte_Version_zeigt_Hinweis_erneut()
     {
         var settings = new FakeSettings();
-        settings.Einstellungen.VeraltetBestaetigtFuerVersion = "3.9";
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Veraltet), settings: settings);
+        settings.Settings.AcknowledgedOldVersion = "3.9";
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(Outdated), settings: settings);
         using var _ = services;
 
-        Assert.True(fenster.Overlay.IsVisible);
+        Assert.True(window.Overlay.IsVisible);
     }
 }

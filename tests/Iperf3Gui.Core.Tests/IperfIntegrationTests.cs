@@ -17,18 +17,18 @@ public class IperfIntegrationTests
         var server = Environment.GetEnvironmentVariable("IPERF3_SERVER");
         Assert.SkipWhen(string.IsNullOrEmpty(server), "IPERF3_SERVER nicht gesetzt");
 
-        var umgebung = new SystemUmgebung();
-        var status = await new IperfLocator(new JsonSettingsService(Path.GetTempFileName()), new ProzessStarter(), umgebung)
-            .PruefenAsync(TestContext.Current.CancellationToken);
-        Assert.True(status.Nutzbar, "iperf3 nicht gefunden");
+        var umgebung = new SystemEnvironment();
+        var status = await new IperfLocator(new JsonSettingsService(Path.GetTempFileName()), new ProcessStarter(), umgebung)
+            .CheckAsync(TestContext.Current.CancellationToken);
+        Assert.True(status.Usable, "iperf3 nicht gefunden");
 
-        var ereignisse = new List<IperfEreignis>();
+        var ereignisse = new List<IperfEvent>();
         await foreach (var e in new IperfTestService(new IperfRunner())
-            .StartenAsync(status.Pfad!, status.Version!, new TestConfig { Host = server!, DauerSekunden = 3, Streams = streams }, TestContext.Current.CancellationToken))
+            .StartAsync(status.Path!, status.Version!, new TestConfig { Host = server!, DurationSeconds = 3, Streams = streams }, TestContext.Current.CancellationToken))
             ereignisse.Add(e);
 
-        Assert.IsType<VerbundenEreignis>(ereignisse[0]);
-        Assert.Equal(3, ereignisse.OfType<IntervallEreignis>().Count());
-        Assert.IsType<EndeEreignis>(ereignisse[^1]);
+        Assert.IsType<ConnectedEvent>(ereignisse[0]);
+        Assert.Equal(3, ereignisse.OfType<IntervalEvent>().Count());
+        Assert.IsType<CompletedEvent>(ereignisse[^1]);
     }
 }

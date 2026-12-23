@@ -9,7 +9,7 @@ internal static class Program
     public static void Main(string[] args) =>
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
-    /// <summary>Avalonia-Konfiguration; wird auch vom Designer genutzt.</summary>
+    /// <summary>Avalonia-Configuration; wird auch vom Designer genutzt.</summary>
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()

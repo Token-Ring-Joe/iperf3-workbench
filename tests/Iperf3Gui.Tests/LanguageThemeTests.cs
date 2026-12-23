@@ -10,19 +10,19 @@ using Iperf3Gui.ViewModels;
 
 namespace Iperf3Gui.Tests;
 
-/// <summary>Sprache und Darstellung zur Laufzeit wechseln (M7).</summary>
-public partial class SpracheThemeTests
+/// <summary>Language und Darstellung zur Laufzeit wechseln (M7).</summary>
+public partial class LanguageThemeTests
 {
-    private static readonly IperfStatus Bereit = new(IperfZustand.Bereit, "/usr/local/bin/iperf3", new IperfVersion(3, 22, 1));
+    private static readonly IperfStatus Ready = new(IperfState.Ready, "/usr/local/bin/iperf3", new IperfVersion(3, 22, 1));
 
-    /// <summary>Quellordner der App, ermittelt über den Pfad dieser Datei.</summary>
-    private static string AppOrdner([CallerFilePath] string datei = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(datei)!, "..", "..", "src", "Iperf3Gui"));
+    /// <summary>Quellordner der App, ermittelt über den Path dieser FilePath.</summary>
+    private static string AppOrdner([CallerFilePath] string filePath = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filePath)!, "..", "..", "src", "Iperf3Gui"));
 
     [GeneratedRegex(@"\{l:T (\w+)\}")]
     private static partial Regex XamlSchluessel();
 
-    [GeneratedRegex(@"L\[""(\w+)""\]|\.T\(""(\w+)""|Instanz\[""(\w+)""\]|new\(""(Pruefen\w+)""")]
+    [GeneratedRegex(@"L\[""(\w+)""\]|\.T\(""(\w+)""|Instance\[""(\w+)""\]|new\(""(Validate\w+)""")]
     private static partial Regex CodeSchluessel();
 
     [Theory]
@@ -33,11 +33,11 @@ public partial class SpracheThemeTests
     [InlineData("fr-FR", "en")]
     [InlineData("", "en")]
     public void Erster_Start_waehlt_Sprache_nach_System(string kultur, string erwartet) =>
-        Assert.Equal(erwartet, Lokalisierung.SpracheFuer(System.Globalization.CultureInfo.GetCultureInfo(kultur)));
+        Assert.Equal(erwartet, Localization.LanguageFor(System.Globalization.CultureInfo.GetCultureInfo(kultur)));
 
     [Fact]
     public void Beide_Sprachen_haben_dieselben_Schluessel() =>
-        Assert.Equal(Lokalisierung.Instanz.Schluessel("de").Order(), Lokalisierung.Instanz.Schluessel("en").Order());
+        Assert.Equal(Localization.Instance.Key("de").Order(), Localization.Instance.Key("en").Order());
 
     [Fact]
     public void Alle_verwendeten_Schluessel_existieren()
@@ -55,7 +55,7 @@ public partial class SpracheThemeTests
                 benutzt.Add(m.Groups.Values.Skip(1).First(g => g.Success).Value);
 
         Assert.True(benutzt.Count > 50, $"nur {benutzt.Count} Schlüssel gefunden");
-        Assert.Empty(benutzt.Except(Lokalisierung.Instanz.Schluessel("de")));
+        Assert.Empty(benutzt.Except(Localization.Instance.Key("de")));
     }
 
     [Fact]
@@ -76,55 +76,55 @@ public partial class SpracheThemeTests
     public async Task Sprachwechsel_ohne_Neustart()
     {
         var settings = new FakeSettings();
-        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: new DateiRunner("3.22.1/tcp.jsonl"));
+        var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings, runner: new FileRunner("3.22.1/tcp.jsonl"));
         using var _ = s;
         var vm = (MainViewModel)f.DataContext!;
         Assert.Equal("Bereit", vm.Live.StatusText);
 
-        vm.IstEnglisch = true;
-        TestHilfe.Rendern();
+        vm.IsEnglish = true;
+        TestHelper.Render();
         Assert.Equal("Server (host or IP)", f.HostEingabe.PlaceholderText);
         Assert.Equal("Ready", vm.Live.StatusText);
-        Assert.Equal("Time (s)", vm.Live.XAchsen[0].Name);
-        Assert.Equal("en", settings.Einstellungen.Sprache);
+        Assert.Equal("Time (s)", vm.Live.XAxes[0].Name);
+        Assert.Equal("en", settings.Settings.Language);
         Assert.True(f.SpracheEn.IsChecked);
 
         // Lauf auf Englisch, danach zurück auf Deutsch: Statusmeldung wechselt mit
         vm.Config.Host = "192.0.2.1";
-        vm.Config.Dauer = 3;
+        vm.Config.Duration = 3;
         vm.Live.StartStopCommand.Execute(null);
-        for (var i = 0; i < 200 && (vm.Live.Laeuft || vm.Live.StatusText == "Ready"); i++)
+        for (var i = 0; i < 200 && (vm.Live.IsRunning || vm.Live.StatusText == "Ready"); i++)
         {
             await Task.Delay(10);
-            TestHilfe.Rendern(1);
+            TestHelper.Render(1);
         }
         Assert.StartsWith("Done · ", vm.Live.StatusText);
-        Assert.Matches(@"^\d\d/\d\d ", vm.Verlauf.Eintraege[0].Titel);
+        Assert.Matches(@"^\d\d/\d\d ", vm.History.Entries[0].Title);
 
-        vm.IstDeutsch = true;
-        TestHilfe.Rendern();
+        vm.IsGerman = true;
+        TestHelper.Render();
         Assert.StartsWith("Fertig · ", vm.Live.StatusText);
         Assert.Equal("Server (Host oder IP)", f.HostEingabe.PlaceholderText);
-        Assert.Matches(@"^\d\d\.\d\d\. ", vm.Verlauf.Eintraege[0].Titel);
+        Assert.Matches(@"^\d\d\.\d\d\. ", vm.History.Entries[0].Title);
     }
 
     [AvaloniaFact]
     public void Theme_wechselt_und_wird_gespeichert()
     {
         var settings = new FakeSettings();
-        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings);
+        var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings);
         using var _ = s;
         var vm = (MainViewModel)f.DataContext!;
         try
         {
-            vm.ThemeDunkel = true;
-            TestHilfe.Rendern();
+            vm.ThemeDark = true;
+            TestHelper.Render();
             Assert.Equal(ThemeVariant.Dark, f.ActualThemeVariant);
-            Assert.Equal(ThemeWahl.Dunkel, settings.Einstellungen.Theme);
+            Assert.Equal(ThemeChoice.Dark, settings.Settings.Theme);
             Assert.False(vm.ThemeSystem);
 
-            vm.ThemeHell = true;
-            TestHilfe.Rendern();
+            vm.ThemeLight = true;
+            TestHelper.Render();
             Assert.Equal(ThemeVariant.Light, f.ActualThemeVariant);
         }
         finally
@@ -137,21 +137,21 @@ public partial class SpracheThemeTests
     public void Theme_wechselt_per_Klick_im_Menue()
     {
         var settings = new FakeSettings();
-        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings);
+        var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings);
         using var _ = s;
         try
         {
-            // Menü öffnen und auf „Dunkel“ klicken wie ein Nutzer
+            // Menü öffnen und auf „Dark“ click wie ein Nutzer
             var menue = (Avalonia.Controls.MenuFlyout)f.ThemeKnopf.Flyout!;
             menue.ShowAt(f.ThemeKnopf);
-            TestHilfe.Rendern();
-            var dunkel = menue.Items.OfType<Avalonia.Controls.MenuItem>().Last();
-            dunkel.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
-            TestHilfe.Rendern();
+            TestHelper.Render();
+            var dark = menue.Items.OfType<Avalonia.Controls.MenuItem>().Last();
+            dark.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+            TestHelper.Render();
 
             Assert.Equal(ThemeVariant.Dark, f.ActualThemeVariant);
-            Assert.Equal(ThemeWahl.Dunkel, settings.Einstellungen.Theme);
-            Assert.True(dunkel.IsChecked);
+            Assert.Equal(ThemeChoice.Dark, settings.Settings.Theme);
+            Assert.True(dark.IsChecked);
         }
         finally
         {
@@ -163,37 +163,37 @@ public partial class SpracheThemeTests
     public async Task Screenshot_englisch_dunkel_mit_Menue()
     {
         var settings = new FakeSettings();
-        settings.Einstellungen.Sprache = "en";
-        var (f, s) = TestHilfe.FensterMit(new FakeLocator(Bereit), settings: settings, runner: new DateiRunner("3.22.1/udp.jsonl"));
+        settings.Settings.Language = "en";
+        var (f, s) = TestHelper.WindowWith(new FakeLocator(Ready), settings: settings, runner: new FileRunner("3.22.1/udp.jsonl"));
         using var _ = s;
         var vm = (MainViewModel)f.DataContext!;
         try
         {
-            vm.ThemeDunkel = true;
+            vm.ThemeDark = true;
             vm.Config.Host = "192.0.2.1";
-            vm.Config.Dauer = 3;
-            vm.Config.IstUdp = true;
+            vm.Config.Duration = 3;
+            vm.Config.IsUdp = true;
             vm.Live.StartStopCommand.Execute(null);
-            for (var i = 0; i < 200 && (vm.Live.Laeuft || vm.Live.StatusText == "Ready"); i++)
+            for (var i = 0; i < 200 && (vm.Live.IsRunning || vm.Live.StatusText == "Ready"); i++)
             {
                 await Task.Delay(10);
-                TestHilfe.Rendern(1);
+                TestHelper.Render(1);
             }
             for (var i = 0; i < 60; i++)
             {
                 await Task.Delay(20);
-                TestHilfe.Rendern(1);
+                TestHelper.Render(1);
             }
             f.ThemeKnopf.Flyout!.ShowAt(f.ThemeKnopf);
-            TestHilfe.Rendern();
+            TestHelper.Render();
             using var bild = f.CaptureRenderedFrame()!;
-            Screenshot.Speichern(bild, "sprache-englisch-dunkel.png");
+            Screenshot.Save(bild, "language-englisch-dark.png");
             f.ThemeKnopf.Flyout.Hide();
         }
         finally
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
-            Lokalisierung.Instanz.Setzen("de");
+            Localization.Instance.Set("de");
         }
     }
 }

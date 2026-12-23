@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Farben je Theme; Hell angelehnt an ein helles Dashboard (Blau/Türkis), Dunkel an ein Navy-Dashboard (Türkis/Violett) -->
+  <!-- Farben je Theme; Light angelehnt an ein helles Dashboard (Blau/Türkis), Dark an ein Navy-Dashboard (Türkis/Violett) -->
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <Color x:Key="SystemAccentColor">#4F6BED</Color>
@@ -16,7 +16,7 @@
       <Color x:Key="FarbeSenden">#4F6BED</Color>
       <Color x:Key="FarbeEmpfangen">#14B8A6</Color>
       <Color x:Key="FarbeFehler">#E5484D</Color>
-      <!-- Vergleichsläufe im Diagramm (gestrichelt) -->
+      <!-- Vergleichsläufe im Chart (gestrichelt) -->
       <Color x:Key="FarbeVergleich1">#F59E0B</Color>
       <Color x:Key="FarbeVergleich2">#EC4899</Color>
       <Color x:Key="FarbeVergleich3">#64748B</Color>

@@ -8,45 +8,45 @@ using Iperf3Gui.Services;
 
 namespace Iperf3Gui.ViewModels;
 
-/// <summary>ViewModel des Hauptfensters: setzt Start-Check, Optionen und Live-Anzeige zusammen.</summary>
+/// <summary>ViewModel des Hauptfensters: setzt Start-Check, Options und Live-Anzeige zusammen.</summary>
 public partial class MainViewModel : ViewModelBase
 {
-    private readonly IDateiAuswahl _auswahl;
+    private readonly IFilePicker _auswahl;
     private readonly ISettingsService _settings;
 
     public MainViewModel(StartViewModel start, TestConfigViewModel config, LiveViewModel live,
-        VerlaufViewModel verlauf, IDateiAuswahl auswahl, ISettingsService settings)
+        HistoryViewModel history, IFilePicker auswahl, ISettingsService settings)
     {
         _settings = settings;
         Start = start;
         Config = config;
         Live = live;
-        Verlauf = verlauf;
+        History = history;
         _auswahl = auswahl;
 
         // Schalter „Streams“ merken
-        Live.StreamsZeigen = settings.Einstellungen.StreamsZeigen;
+        Live.ShowStreams = settings.Settings.ShowStreams;
 
         // Export nur, wenn ein fertiger Lauf angezeigt wird
         Live.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(LiveViewModel.StreamsZeigen) && _settings.Einstellungen.StreamsZeigen != Live.StreamsZeigen)
+            if (e.PropertyName == nameof(LiveViewModel.ShowStreams) && _settings.Settings.ShowStreams != Live.ShowStreams)
             {
-                _settings.Einstellungen.StreamsZeigen = Live.StreamsZeigen;
-                _settings.Speichern();
+                _settings.Settings.ShowStreams = Live.ShowStreams;
+                _settings.Save();
             }
-            if (e.PropertyName is nameof(LiveViewModel.AktuellesErgebnis) or nameof(LiveViewModel.Laeuft))
+            if (e.PropertyName is nameof(LiveViewModel.CurrentResult) or nameof(LiveViewModel.IsRunning))
             {
-                ExportierenCommand.NotifyCanExecuteChanged();
-                OnPropertyChanged(nameof(ExportMoeglich));
+                ExportCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(ExportAvailable));
             }
         };
 
-        // Bidirektional nur anbieten, wenn das gefundene iperf3 es unterstützt
+        // Bidirectional nur anbieten, wenn das gefundene iperf3 es unterstützt
         Start.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(StartViewModel.Status))
-                Config.BidirVerfuegbar = Start.Status?.Version?.UnterstuetztBidir ?? true;
+                Config.BidirAvailable = Start.Status?.Version?.SupportsBidir ?? true;
         };
     }
 
@@ -56,91 +56,91 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Testoptionen.</summary>
     public TestConfigViewModel Config { get; }
 
-    /// <summary>Laufender Test, Diagramm und Kennzahlen.</summary>
+    /// <summary>Laufender Test, Chart und Kennzahlen.</summary>
     public LiveViewModel Live { get; }
 
     /// <summary>Gespeicherte Läufe.</summary>
-    public VerlaufViewModel Verlauf { get; }
+    public HistoryViewModel History { get; }
 
-    // ---- Darstellung und Sprache (Kopfzeile) ----
+    // ---- Darstellung und Language (Kopfzeile) ----
 
-    /// <summary>Aktuelle Darstellung; Änderung wirkt sofort und wird gespeichert.</summary>
-    public ThemeWahl Theme
+    /// <summary>Aktuelle Darstellung; Änderung wirkt sofort und wird saved.</summary>
+    public ThemeChoice Theme
     {
-        get => _settings.Einstellungen.Theme;
+        get => _settings.Settings.Theme;
         set
         {
             if (value == Theme) return;
-            _settings.Einstellungen.Theme = value;
-            _settings.Speichern();
-            ThemeAnwenden(value);
+            _settings.Settings.Theme = value;
+            _settings.Save();
+            ApplyTheme(value);
             OnPropertyChanged();
             OnPropertyChanged(nameof(ThemeSystem));
-            OnPropertyChanged(nameof(ThemeHell));
-            OnPropertyChanged(nameof(ThemeDunkel));
+            OnPropertyChanged(nameof(ThemeLight));
+            OnPropertyChanged(nameof(ThemeDark));
         }
     }
 
-    /// <summary>Menüeintrag „System/Hell/Dunkel“ angeklickt.</summary>
+    /// <summary>Menüeintrag „System/Light/Dark“ angeklickt.</summary>
     [RelayCommand]
-    private void ThemeSetzen(ThemeWahl wahl) => Theme = wahl;
+    private void SetTheme(ThemeChoice wahl) => Theme = wahl;
 
     // Für die Radio-Menüeinträge (Anzeige des Häkchens)
-    public bool ThemeSystem { get => Theme == ThemeWahl.System; set { if (value) Theme = ThemeWahl.System; } }
-    public bool ThemeHell { get => Theme == ThemeWahl.Hell; set { if (value) Theme = ThemeWahl.Hell; } }
-    public bool ThemeDunkel { get => Theme == ThemeWahl.Dunkel; set { if (value) Theme = ThemeWahl.Dunkel; } }
+    public bool ThemeSystem { get => Theme == ThemeChoice.System; set { if (value) Theme = ThemeChoice.System; } }
+    public bool ThemeLight { get => Theme == ThemeChoice.Light; set { if (value) Theme = ThemeChoice.Light; } }
+    public bool ThemeDark { get => Theme == ThemeChoice.Dark; set { if (value) Theme = ThemeChoice.Dark; } }
 
     /// <summary>Setzt die Theme-Variante der Anwendung (System folgt dem Betriebssystem).</summary>
-    public static void ThemeAnwenden(ThemeWahl wahl)
+    public static void ApplyTheme(ThemeChoice wahl)
     {
         if (Application.Current is { } app)
             app.RequestedThemeVariant = wahl switch
             {
-                ThemeWahl.Hell => ThemeVariant.Light,
-                ThemeWahl.Dunkel => ThemeVariant.Dark,
+                ThemeChoice.Light => ThemeVariant.Light,
+                ThemeChoice.Dark => ThemeVariant.Dark,
                 _ => ThemeVariant.Default,
             };
     }
 
-    /// <summary>Deutsch aktiv (Segment DE/EN); Änderung wirkt sofort und wird gespeichert.</summary>
-    public bool IstDeutsch
+    /// <summary>Deutsch aktiv (Segment DE/EN); Änderung wirkt sofort und wird saved.</summary>
+    public bool IsGerman
     {
-        get => Lokalisierung.Instanz.Sprache == "de";
-        set => SpracheSetzen(value ? "de" : "en");
+        get => Localization.Instance.Language == "de";
+        set => SetLanguage(value ? "de" : "en");
     }
 
-    public bool IstEnglisch
+    public bool IsEnglish
     {
-        get => !IstDeutsch;
-        set => SpracheSetzen(value ? "en" : "de");
+        get => !IsGerman;
+        set => SetLanguage(value ? "en" : "de");
     }
 
-    private void SpracheSetzen(string code)
+    private void SetLanguage(string code)
     {
-        if (Lokalisierung.Instanz.Sprache == code) return;
-        _settings.Einstellungen.Sprache = code;
-        _settings.Speichern();
-        Lokalisierung.Instanz.Setzen(code);
-        OnPropertyChanged(nameof(IstDeutsch));
-        OnPropertyChanged(nameof(IstEnglisch));
+        if (Localization.Instance.Language == code) return;
+        _settings.Settings.Language = code;
+        _settings.Save();
+        Localization.Instance.Set(code);
+        OnPropertyChanged(nameof(IsGerman));
+        OnPropertyChanged(nameof(IsEnglish));
     }
 
-    /// <summary>Vom Fenster gesetzt: speichert die Diagramm-Karte als PNG unter dem Pfad.</summary>
-    public Action<string>? DiagrammAlsPng { get; set; }
+    /// <summary>Vom Window gesetzt: speichert die Chart-Karte als PNG under dem Path.</summary>
+    public Action<string>? ChartAsPng { get; set; }
 
     /// <summary>Für den Export-Knopf: es gibt einen fertigen Lauf und kein Test läuft.</summary>
-    public bool ExportMoeglich => KannExportieren();
+    public bool ExportAvailable => CanExport();
 
-    private bool KannExportieren() => Live.AktuellesErgebnis is not null && !Live.Laeuft;
+    private bool CanExport() => Live.CurrentResult is not null && !Live.IsRunning;
 
     /// <summary>Exportiert den angezeigten Lauf; Parameter „csv“, „json“ oder „png“.</summary>
-    [RelayCommand(CanExecute = nameof(KannExportieren))]
-    private async Task ExportierenAsync(string format)
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private async Task ExportAsync(string format)
     {
-        if (Live.AktuellesErgebnis is not { } ergebnis)
+        if (Live.CurrentResult is not { } result)
             return;
-        var pfad = await _auswahl.SpeichernUnterAsync(Export.Dateiname(ergebnis), format);
-        if (pfad is null)
+        var path = await _auswahl.SaveAsAsync(Export.FileName(result), format);
+        if (path is null)
             return;
 
         try
@@ -148,22 +148,22 @@ public partial class MainViewModel : ViewModelBase
             switch (format)
             {
                 // UTF-8 mit BOM, damit Excel Umlaute und „↑“ richtig erkennt
-                case "csv": await File.WriteAllTextAsync(pfad, Export.AlsCsv(ergebnis), new UTF8Encoding(true)); break;
-                case "json": await File.WriteAllTextAsync(pfad, Export.AlsJson(ergebnis)); break;
-                case "png": DiagrammAlsPng?.Invoke(pfad); break;
+                case "csv": await File.WriteAllTextAsync(path, Export.ToCsv(result), new UTF8Encoding(true)); break;
+                case "json": await File.WriteAllTextAsync(path, Export.ToJson(result)); break;
+                case "png": ChartAsPng?.Invoke(path); break;
             }
-            var name = Path.GetFileName(pfad);
-            Live.StatusMelden(() => Lokalisierung.Instanz.T("StatusExportiert", name));
+            var name = Path.GetFileName(path);
+            Live.ReportStatus(() => Localization.Instance.T("StatusExportiert", name));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Live.StatusMelden(() => Lokalisierung.Instanz["StatusExportFehler"], fehler: true);
+            Live.ReportStatus(() => Localization.Instance["StatusExportFehler"], fehler: true);
         }
     }
 
     /// <summary>Formatiert einen Durchsatz für Tooltips, z. B. „905,0 Mbit/s“.</summary>
     internal static string FormatMbit(double mbit) => $"{mbit:N1} Mbit/s";
 
-    /// <summary>Formatiert einen Zeitpunkt für Tooltips, z. B. „3 s“.</summary>
-    internal static string FormatSekunden(double sekunden) => $"{sekunden:0.#} s";
+    /// <summary>Formatiert einen Timestamp für Tooltips, z. B. „3 s“.</summary>
+    internal static string FormatSeconds(double sekunden) => $"{sekunden:0.#} s";
 }

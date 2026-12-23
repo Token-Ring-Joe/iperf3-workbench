@@ -13,125 +13,125 @@ namespace Iperf3Gui.ViewModels;
 public partial class StartViewModel : ViewModelBase
 {
     private readonly IIperfLocator locator;
-    private readonly IDateiAuswahl dateiAuswahl;
-    private readonly IUmgebung umgebung;
+    private readonly IFilePicker filePicker;
+    private readonly IEnvironment umgebung;
     private readonly ISettingsService settings;
 
-    public StartViewModel(IIperfLocator locator, IDateiAuswahl dateiAuswahl, IUmgebung umgebung, ISettingsService settings)
+    public StartViewModel(IIperfLocator locator, IFilePicker filePicker, IEnvironment umgebung, ISettingsService settings)
     {
         this.locator = locator;
-        this.dateiAuswahl = dateiAuswahl;
+        this.filePicker = filePicker;
         this.umgebung = umgebung;
         this.settings = settings;
 
-        // Sprachwechsel: zusammengesetzte Texte neu melden
-        L.SpracheGeaendert += () =>
+        // Sprachwechsel: zusammengesetzte Texte newEntry report
+        L.LanguageChanged += () =>
         {
-            OnPropertyChanged(nameof(Titel));
+            OnPropertyChanged(nameof(Title));
             OnPropertyChanged(nameof(Text));
-            OnPropertyChanged(nameof(StatusZeile));
+            OnPropertyChanged(nameof(StatusLine));
         };
     }
 
-    private static Lokalisierung L => Lokalisierung.Instanz;
+    private static Localization L => Localization.Instance;
 
     /// <summary>Letztes Prüfergebnis; <c>null</c>, solange noch geprüft wird.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OverlaySichtbar), nameof(Titel), nameof(Text), nameof(KannFortfahren),
-        nameof(ZeigeInstallHinweis), nameof(StatusZeile))]
+    [NotifyPropertyChangedFor(nameof(OverlayVisible), nameof(Title), nameof(Text), nameof(CanContinue),
+        nameof(ShowInstallHint), nameof(StatusLine))]
     private IperfStatus? _status;
 
-    /// <summary>Nutzer hat den Hinweis zur alten Version weggeklickt (für diese Version, dauerhaft gespeichert).</summary>
+    /// <summary>Nutzer hat den Hinweis zur alten Version weggeklickt (für diese Version, dauerhaft saved).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(OverlaySichtbar))]
-    private bool _hinweisBestaetigt;
+    [NotifyPropertyChangedFor(nameof(OverlayVisible))]
+    private bool _warningAcknowledged;
 
     /// <summary>Prüfung läuft gerade.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Titel), nameof(Text))]
-    private bool _prueftGerade;
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Text))]
+    private bool _isChecking;
 
     /// <summary>Overlay zeigen, solange iperf3 fehlt oder der Hinweis offen ist.</summary>
-    public bool OverlaySichtbar => Status switch
+    public bool OverlayVisible => Status switch
     {
         null => false,
-        { Zustand: IperfZustand.Bereit } => false,
-        { Zustand: IperfZustand.Veraltet } => !HinweisBestaetigt,
+        { State: IperfState.Ready } => false,
+        { State: IperfState.Outdated } => !WarningAcknowledged,
         _ => true,
     };
 
     /// <summary>Bei alter Version darf trotzdem weitergearbeitet werden.</summary>
-    public bool KannFortfahren => Status?.Zustand == IperfZustand.Veraltet;
+    public bool CanContinue => Status?.State == IperfState.Outdated;
 
-    public bool ZeigeInstallHinweis => Status is { Nutzbar: false } or { Zustand: IperfZustand.Veraltet };
+    public bool ShowInstallHint => Status is { Usable: false } or { State: IperfState.Outdated };
 
-    public string Titel => PrueftGerade ? L["StartSuche"] : Status?.Zustand switch
+    public string Title => IsChecking ? L["StartSuche"] : Status?.State switch
     {
-        IperfZustand.Veraltet => L["StartVeraltetTitel"],
-        IperfZustand.PfadUngueltig => L["StartPfadTitel"],
-        IperfZustand.NichtGefunden => L["StartFehltTitel"],
+        IperfState.Outdated => L["StartVeraltetTitel"],
+        IperfState.InvalidPath => L["StartPfadTitel"],
+        IperfState.NotFound => L["StartFehltTitel"],
         _ => "",
     };
 
-    public string Text => PrueftGerade ? "" : Status switch
+    public string Text => IsChecking ? "" : Status switch
     {
-        { Zustand: IperfZustand.Veraltet, Version: var v } =>
-            L.T("StartVeraltetText", v, IperfVersion.Empfohlen),
-        { Zustand: IperfZustand.PfadUngueltig } => L["StartPfadText"],
-        { Zustand: IperfZustand.NichtGefunden } => L["StartFehltText"],
+        { State: IperfState.Outdated, Version: var v } =>
+            L.T("StartVeraltetText", v, IperfVersion.Recommended),
+        { State: IperfState.InvalidPath } => L["StartPfadText"],
+        { State: IperfState.NotFound } => L["StartFehltText"],
         _ => "",
     };
 
-    /// <summary>Installationsbefehle für das laufende Betriebssystem.</summary>
-    public string InstallHinweis => umgebung.Plattform switch
+    /// <summary>Installationsbefehle für das runningProcesses Betriebssystem.</summary>
+    public string InstallHint => umgebung.Platform switch
     {
-        Plattform.Windows => "Chocolatey:  choco install iperf3\nScoop:  scoop install iperf3",
-        Plattform.MacOS => "Homebrew:  brew install iperf3",
+        Platform.Windows => "Chocolatey:  choco install iperf3\nScoop:  scoop install iperf3",
+        Platform.MacOS => "Homebrew:  brew install iperf3",
         _ => "Debian/Ubuntu:  sudo apt install iperf3\nFedora:  sudo dnf install iperf3\nArch:  sudo pacman -S iperf3",
     };
 
-    /// <summary>Kurzinfo für die Statuszeile des Hauptfensters.</summary>
-    public string StatusZeile => Status is { Nutzbar: true } s ? $"iperf3 {s.Version} · {s.Pfad}" : L["StatusNichtVerfuegbar"];
+    /// <summary>OptionsSummary für die Statuszeile des Hauptfensters.</summary>
+    public string StatusLine => Status is { Usable: true } s ? $"iperf3 {s.Version} · {s.Path}" : L["StatusNichtVerfuegbar"];
 
     /// <summary>Sucht iperf3 (beim Start und über „Erneut prüfen“).</summary>
     [RelayCommand]
-    public async Task PruefenAsync()
+    public async Task CheckAsync()
     {
-        PrueftGerade = true;
+        IsChecking = true;
         try
         {
-            Status = await locator.PruefenAsync();
-            HinweisBestaetigt = SchonBestaetigt(Status);
+            Status = await locator.CheckAsync();
+            WarningAcknowledged = AlreadyAcknowledged(Status);
         }
         finally
         {
-            PrueftGerade = false;
+            IsChecking = false;
         }
     }
 
-    /// <summary>Lässt den Nutzer das Programm wählen und übernimmt es, wenn es iperf3 ist.</summary>
+    /// <summary>Lässt den Nutzer das Executable wählen und übernimmt es, wenn es iperf3 ist.</summary>
     [RelayCommand]
-    private async Task PfadWaehlenAsync()
+    private async Task ChoosePathAsync()
     {
-        var pfad = await dateiAuswahl.Iperf3WaehlenAsync();
-        if (pfad is null)
+        var path = await filePicker.ChooseIperfAsync();
+        if (path is null)
             return;
 
-        Status = await locator.PfadUebernehmenAsync(pfad);
-        HinweisBestaetigt = SchonBestaetigt(Status);
+        Status = await locator.AcceptPathAsync(path);
+        WarningAcknowledged = AlreadyAcknowledged(Status);
     }
 
     /// <summary>Hinweis zur alten Version schließen und mit eingeschränkten Funktionen weiterarbeiten.</summary>
     [RelayCommand]
-    private void Fortfahren()
+    private void Continue()
     {
-        HinweisBestaetigt = true;
-        settings.Einstellungen.VeraltetBestaetigtFuerVersion = Status?.Version?.ToString();
-        settings.Speichern();
+        WarningAcknowledged = true;
+        settings.Settings.AcknowledgedOldVersion = Status?.Version?.ToString();
+        settings.Save();
     }
 
     /// <summary>Wurde der Hinweis für genau diese Version schon einmal bestätigt?</summary>
-    private bool SchonBestaetigt(IperfStatus status) =>
-        status is { Zustand: IperfZustand.Veraltet, Version: { } v } &&
-        settings.Einstellungen.VeraltetBestaetigtFuerVersion == v.ToString();
+    private bool AlreadyAcknowledged(IperfStatus status) =>
+        status is { State: IperfState.Outdated, Version: { } v } &&
+        settings.Settings.AcknowledgedOldVersion == v.ToString();
 }

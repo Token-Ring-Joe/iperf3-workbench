@@ -3,47 +3,47 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Führt einen kompletten Test aus: Argumente bauen, iperf3 starten, Ausgabe parsen.</summary>
+/// <summary>Führt einen kompletten Test aus: Argumente bauen, iperf3 starten, Ausgabe parse.</summary>
 public interface IIperfTestService
 {
     /// <summary>
-    /// Liefert Ereignisse bis zum Testende. Endet immer mit <see cref="EndeEreignis"/> oder
-    /// <see cref="FehlerEreignis"/> (bei Stopp: <see cref="FehlerArt.Gestoppt"/>).
+    /// Liefert Ereignisse bis zum Testende. Endet immer mit <see cref="CompletedEvent"/> oder
+    /// <see cref="ErrorEvent"/> (bei Stopp: <see cref="ErrorKind.Stopped"/>).
     /// </summary>
-    IAsyncEnumerable<IperfEreignis> StartenAsync(string iperfPfad, IperfVersion version, TestConfig config, CancellationToken ct = default);
+    IAsyncEnumerable<IperfEvent> StartAsync(string iperfPath, IperfVersion version, TestConfig config, CancellationToken ct = default);
 }
 
 /// <param name="runner">Startet den iperf3-Prozess.</param>
-/// <param name="stilleGrenze">
-/// Kommt so lange keine Ausgabe, gilt die Verbindung als hängend: Prozess beenden und
-/// <see cref="FehlerArt.Zeitueberschreitung"/> melden. Standard: 15 s.
+/// <param name="silenceTimeout">
+/// Kommt so lange keine Ausgabe, gilt die Verbindung als hängend: Prozess terminate und
+/// <see cref="ErrorKind.Timeout"/> report. Standard: 15 s.
 /// </param>
-public sealed class IperfTestService(IIperfRunner runner, TimeSpan? stilleGrenze = null) : IIperfTestService
+public sealed class IperfTestService(IIperfRunner runner, TimeSpan? silenceTimeout = null) : IIperfTestService
 {
-    public static readonly TimeSpan StandardStille = TimeSpan.FromSeconds(15);
-    private readonly TimeSpan _stille = stilleGrenze ?? StandardStille;
+    public static readonly TimeSpan DefaultSilenceTimeout = TimeSpan.FromSeconds(15);
+    private readonly TimeSpan _stille = silenceTimeout ?? DefaultSilenceTimeout;
 
-    public async IAsyncEnumerable<IperfEreignis> StartenAsync(
-        string iperfPfad, IperfVersion version, TestConfig config, [EnumeratorCancellation] CancellationToken ct = default)
+    public async IAsyncEnumerable<IperfEvent> StartAsync(
+        string iperfPath, IperfVersion version, TestConfig config, [EnumeratorCancellation] CancellationToken ct = default)
     {
-        var fehler = IperfArgumente.Pruefen(config, version);
+        var fehler = IperfArguments.Validate(config, version);
         if (fehler.Count > 0)
         {
-            yield return new FehlerEreignis(FehlerArt.Sonstiges, string.Join(" ", fehler.Select(f => f.Schluessel)));
+            yield return new ErrorEvent(ErrorKind.Other, string.Join(" ", fehler.Select(f => f.Key)));
             yield break;
         }
 
-        var parser = IperfParser.Erzeugen(version.UnterstuetztJsonStream);
-        var args = IperfArgumente.Erzeugen(config, version);
+        var parser = IperfParser.Create(version.SupportsJsonStream);
+        var args = IperfArguments.Create(config, version);
         var stderr = new List<string>();
-        IperfEreignis? abschluss = null;
+        IperfEvent? abschluss = null;
 
-        // Wächter: bricht ab, wenn zu lange keine Zeile kommt; wird bei jeder Zeile neu gestellt
+        // Wächter: bricht ab, wenn zu lange keine ParseLine kommt; wird bei jeder ParseLine newEntry gestellt
         using var waechter = CancellationTokenSource.CreateLinkedTokenSource(ct);
         waechter.CancelAfter(_stille);
 
-        // Abbruch nicht als Ausnahme durchreichen, sondern als "Gestoppt" melden
-        await using var zeilen = runner.AusfuehrenAsync(iperfPfad, args, waechter.Token).GetAsyncEnumerator(CancellationToken.None);
+        // Disconnected nicht als Ausnahme durchreichen, sondern als "Stopped" report
+        await using var zeilen = runner.RunAsync(iperfPath, args, waechter.Token).GetAsyncEnumerator(CancellationToken.None);
         while (true)
         {
             bool weiter;
@@ -51,30 +51,30 @@ public sealed class IperfTestService(IIperfRunner runner, TimeSpan? stilleGrenze
             catch (OperationCanceledException) { weiter = false; }
             if (!weiter) break;
 
-            var zeile = zeilen.Current;
+            var parseLine = zeilen.Current;
             waechter.CancelAfter(_stille);
-            if (zeile.IstFehlerkanal)
+            if (parseLine.IsStandardError)
             {
-                stderr.Add(zeile.Text);
+                stderr.Add(parseLine.Text);
                 continue;
             }
 
-            var ereignis = parser.Zeile(zeile.Text);
-            if (ereignis is EndeEreignis or FehlerEreignis)
+            var ereignis = parser.ParseLine(parseLine.Text);
+            if (ereignis is CompletedEvent or ErrorEvent)
                 abschluss ??= ereignis; // nur das erste Abschlussereignis zählt
             else if (ereignis is not null)
                 yield return ereignis;
         }
 
         if (ct.IsCancellationRequested)
-            yield return new FehlerEreignis(FehlerArt.Gestoppt, "Test gestoppt.");
+            yield return new ErrorEvent(ErrorKind.Stopped, "Test stopped.");
         else if (abschluss is not null)
             yield return abschluss;
         else if (waechter.IsCancellationRequested)
-            yield return new FehlerEreignis(FehlerArt.Zeitueberschreitung, "Keine Antwort vom Server.");
+            yield return new ErrorEvent(ErrorKind.Timeout, "Keine Antwort vom Server.");
         else if (stderr.Count > 0)
-            yield return FehlerEreignis.AusText(string.Join(" ", stderr));
+            yield return ErrorEvent.FromText(string.Join(" ", stderr));
         else
-            yield return new FehlerEreignis(FehlerArt.UnerwartetBeendet, runner.LetzterExitCode?.ToString() ?? "?");
+            yield return new ErrorEvent(ErrorKind.UnexpectedExit, runner.LastExitCode?.ToString() ?? "?");
     }
 }

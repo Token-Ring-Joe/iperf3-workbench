@@ -3,51 +3,51 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Services;
 
-/// <summary>Lädt und speichert die <see cref="AppEinstellungen"/>.</summary>
+/// <summary>Lädt und speichert die <see cref="AppSettings"/>.</summary>
 public interface ISettingsService
 {
-    AppEinstellungen Einstellungen { get; }
-    void Speichern();
+    AppSettings Settings { get; }
+    void Save();
 }
 
-/// <summary>Speichert die Einstellungen als JSON im Benutzerprofil.</summary>
+/// <summary>Speichert die Settings als JSON im Benutzerprofil.</summary>
 public sealed class JsonSettingsService : ISettingsService
 {
-    private static readonly JsonSerializerOptions JsonOptionen = new() { WriteIndented = true };
-    private readonly string _datei;
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private readonly string _filePath;
 
-    /// <summary>Standardort: <c>%APPDATA%/Iperf3Gui/einstellungen.json</c> bzw. <c>~/.config/Iperf3Gui/…</c>.</summary>
-    public static string StandardPfad => Path.Combine(
+    /// <summary>Standardort: <c>%APPDATA%/Iperf3Gui/settings.json</c> bzw. <c>~/.config/Iperf3Gui/…</c>.</summary>
+    public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Iperf3Gui", "einstellungen.json");
 
-    public JsonSettingsService(string? datei = null)
+    public JsonSettingsService(string? filePath = null)
     {
-        _datei = datei ?? StandardPfad;
-        Einstellungen = Laden(_datei);
+        _filePath = filePath ?? DefaultPath;
+        Settings = Load(_filePath);
     }
 
-    public AppEinstellungen Einstellungen { get; }
+    public AppSettings Settings { get; }
 
-    public void Speichern()
+    public void Save()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(_datei)!);
-        // Erst in eine Temp-Datei schreiben, dann ersetzen: kein halbes JSON bei Absturz
-        var temp = _datei + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(Einstellungen, JsonOptionen));
-        File.Move(temp, _datei, overwrite: true);
+        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+        // Erst in eine Temp-FilePath schreiben, dann ersetzen: kein halbes JSON bei Absturz
+        var temp = _filePath + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(Settings, JsonOptions));
+        File.Move(temp, _filePath, overwrite: true);
     }
 
-    private static AppEinstellungen Laden(string datei)
+    private static AppSettings Load(string filePath)
     {
         try
         {
-            return File.Exists(datei)
-                ? JsonSerializer.Deserialize<AppEinstellungen>(File.ReadAllText(datei)) ?? new()
+            return File.Exists(filePath)
+                ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(filePath)) ?? new()
                 : new();
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
         {
-            // Beschädigte oder gesperrte Datei: mit Standardwerten starten
+            // Beschädigte oder gesperrte FilePath: mit Standardwerten starten
             return new();
         }
     }

@@ -28,7 +28,7 @@
     <InternalsVisibleTo Include="Iperf3Gui.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Sprachdateien eingebettet, Name: Iperf3Gui.Sprachen.de.json -->
-    <EmbeddedResource Include="Sprachen\*.json" LogicalName="Iperf3Gui.Sprachen.%(Filename)%(Extension)" />
+    <!-- Sprachdateien eingebettet, Name: Iperf3Gui.Languages.de.json -->
+    <EmbeddedResource Include="Languages\*.json" LogicalName="Iperf3Gui.Languages.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,7 @@ using Iperf3Gui.Core.Models;
 
 namespace Iperf3Gui.Core.Tests;
 
-public class EinheitenTests
+public class UnitsTests
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
@@ -15,13 +15,13 @@ public class EinheitenTests
     [InlineData(512_000d, "512 kbit/s")]
     [InlineData(0d, "0,00 bit/s")]
     public void Rate_waehlt_passende_Einheit(double bits, string erwartet) =>
-        Assert.Equal(erwartet, Einheiten.Rate(bits, De));
+        Assert.Equal(erwartet, Units.Rate(bits, De));
 
     [Fact]
     public void Jitter_und_Verlust() 
     {
-        Assert.Equal("1,05 ms", Einheiten.Millisekunden(1.0502, De));
-        Assert.Equal("0,3 %", Einheiten.Prozent(0.31, De));
-        Assert.Equal("0 %", Einheiten.Prozent(0, De));
+        Assert.Equal("1,05 ms", Units.Milliseconds(1.0502, De));
+        Assert.Equal("0,3 %", Units.Percent(0.31, De));
+        Assert.Equal("0 %", Units.Percent(0, De));
     }
 }

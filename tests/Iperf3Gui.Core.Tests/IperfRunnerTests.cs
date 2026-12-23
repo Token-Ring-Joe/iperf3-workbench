@@ -6,7 +6,7 @@ namespace Iperf3Gui.Core.Tests;
 public class IperfRunnerTests
 {
     // Kleine Shell-Befehle statt iperf3, damit der Test überall läuft
-    private static (string Programm, string[] Args) Shell(string unix, string windows) =>
+    private static (string Executable, string[] Args) Shell(string unix, string windows) =>
         OperatingSystem.IsWindows() ? ("cmd", ["/c", windows]) : ("sh", ["-c", unix]);
 
     [Fact]
@@ -15,13 +15,13 @@ public class IperfRunnerTests
         var runner = new IperfRunner();
         var (p, a) = Shell("echo eins; echo zwei; echo fehler 1>&2; exit 3", "echo eins& echo zwei& echo fehler 1>&2& exit /b 3");
 
-        var zeilen = new List<AusgabeZeile>();
-        await foreach (var z in runner.AusfuehrenAsync(p, a, TestContext.Current.CancellationToken))
+        var zeilen = new List<OutputLine>();
+        await foreach (var z in runner.RunAsync(p, a, TestContext.Current.CancellationToken))
             zeilen.Add(z);
 
-        Assert.Equal(["eins", "zwei"], zeilen.Where(z => !z.IstFehlerkanal).Select(z => z.Text.Trim()));
-        Assert.Equal("fehler", Assert.Single(zeilen, z => z.IstFehlerkanal).Text.Trim());
-        Assert.Equal(3, runner.LetzterExitCode);
+        Assert.Equal(["eins", "zwei"], zeilen.Where(z => !z.IsStandardError).Select(z => z.Text.Trim()));
+        Assert.Equal("fehler", Assert.Single(zeilen, z => z.IsStandardError).Text.Trim());
+        Assert.Equal(3, runner.LastExitCode);
     }
 
     [Fact]
@@ -34,12 +34,12 @@ public class IperfRunnerTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
         {
-            await foreach (var z in runner.AusfuehrenAsync(p, a, cts.Token))
+            await foreach (var z in runner.RunAsync(p, a, cts.Token))
                 if (z.Text.Trim() == "start")
                     cts.Cancel();
         });
 
-        Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10), $"Abbruch dauerte {uhr.Elapsed}");
+        Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10), $"Disconnected dauerte {uhr.Elapsed}");
     }
 
     [Fact]
@@ -50,15 +50,15 @@ public class IperfRunnerTests
         var uhr = Stopwatch.StartNew();
         var zeilen = 0;
 
-        await foreach (var z in runner.AusfuehrenAsync(p, a, TestContext.Current.CancellationToken))
+        await foreach (var z in runner.RunAsync(p, a, TestContext.Current.CancellationToken))
         {
             zeilen++;
-            Assert.True(IperfRunner.AnzahlLaufend >= 1);
-            IperfRunner.AlleBeenden(); // wie beim Schließen der App
+            Assert.True(IperfRunner.RunningCount >= 1);
+            IperfRunner.StopAll(); // wie beim Schließen der App
         }
 
         Assert.Equal(1, zeilen);
         Assert.True(uhr.Elapsed < TimeSpan.FromSeconds(10));
-        Assert.NotEqual(0, runner.LetzterExitCode);
+        Assert.NotEqual(0, runner.LastExitCode);
     }
 }

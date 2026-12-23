@@ -4,15 +4,15 @@ namespace Iperf3Gui.Services;
 
 /// <summary>
 /// Kurzschreibweise für übersetzte Texte in XAML: <c>Text="{l:T Durchsatz}"</c>.
-/// Liefert eine Bindung an <see cref="Lokalisierung"/>, damit ein Sprachwechsel sofort wirkt.
+/// Liefert eine Bindung an <see cref="Localization"/>, damit ein Sprachwechsel sofort wirkt.
 /// </summary>
-public sealed class T(string schluessel)
+public sealed class T(string key)
 {
-    public string Schluessel { get; set; } = schluessel;
+    public string Key { get; set; } = key;
 
-    public object ProvideValue(IServiceProvider _) => new ReflectionBinding($"[{Schluessel}]")
+    public object ProvideValue(IServiceProvider _) => new ReflectionBinding($"[{Key}]")
     {
-        Source = Lokalisierung.Instanz,
+        Source = Localization.Instance,
         Mode = BindingMode.OneWay,
     };
 }

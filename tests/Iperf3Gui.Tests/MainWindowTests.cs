@@ -10,28 +10,28 @@ namespace Iperf3Gui.Tests;
 
 public class MainWindowTests
 {
-    private static readonly IperfStatus Bereit = new(IperfZustand.Bereit, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
+    private static readonly IperfStatus Ready = new(IperfState.Ready, "/usr/bin/iperf3", new IperfVersion(3, 22, 1));
 
     [AvaloniaFact]
     public void DI_liefert_Hauptfenster_mit_ViewModel()
     {
         using var services = App.ConfigureServices();
-        var fenster = services.GetRequiredService<MainWindow>();
-        Assert.IsType<MainViewModel>(fenster.DataContext);
+        var window = services.GetRequiredService<MainWindow>();
+        Assert.IsType<MainViewModel>(window.DataContext);
     }
 
     [AvaloniaFact]
     public void Hauptansicht_wird_gerendert()
     {
-        var (fenster, services) = TestHilfe.FensterMit(new FakeLocator(Bereit));
+        var (window, services) = TestHelper.WindowWith(new FakeLocator(Ready));
         using var _ = services;
 
-        Assert.True(fenster.Diagramm.Bounds.Width > 0 && fenster.Diagramm.Bounds.Height > 0);
+        Assert.True(window.Chart.Bounds.Width > 0 && window.Chart.Bounds.Height > 0);
 
-        using var frame = fenster.CaptureRenderedFrame();
+        using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
-        Screenshot.Speichern(frame, "leere-hauptansicht.png");
-        Assert.True(Screenshot.AnzahlFarben(frame) > 10, "Frame wirkt leer – Oberfläche nicht gezeichnet?");
+        Screenshot.Save(frame, "leere-hauptansicht.png");
+        Assert.True(Screenshot.ColorCount(frame) > 10, "Frame wirkt leer – Oberfläche nicht gezeichnet?");
     }
 
     [Theory]
@@ -42,21 +42,21 @@ public class MainWindowTests
 
     [Fact]
     public void Tooltip_Zeit_hat_Einheit() =>
-        Assert.Equal("3 s", MainViewModel.FormatSekunden(3));
+        Assert.Equal("3 s", MainViewModel.FormatSeconds(3));
 }
 
 /// <summary>Hilfen für Bildschirmfotos aus Headless-Tests.</summary>
 internal static class Screenshot
 {
     /// <summary>Legt das Bild neben den Testbinärdateien ab (Sichtprüfung).</summary>
-    public static void Speichern(WriteableBitmap bild, string name)
+    public static void Save(WriteableBitmap bild, string name)
     {
-        using var datei = File.Create(Path.Combine(AppContext.BaseDirectory, name));
-        bild.Save(datei, new PngBitmapEncoderOptions());
+        using var filePath = File.Create(Path.Combine(AppContext.BaseDirectory, name));
+        bild.Save(filePath, new PngBitmapEncoderOptions());
     }
 
     /// <summary>Zählt unterschiedliche Pixelfarben als grobes Maß für gezeichneten Inhalt.</summary>
-    public static int AnzahlFarben(WriteableBitmap bild)
+    public static int ColorCount(WriteableBitmap bild)
     {
         using var puffer = bild.Lock();
         var bytes = new byte[puffer.RowBytes * puffer.Size.Height];

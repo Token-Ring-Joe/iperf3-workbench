@@ -9,7 +9,7 @@
     <Setter Property="BoxShadow" Value="{DynamicResource KarteSchatten}" />
   </Style>
 
-  <Style Selector="TextBlock.titel">
+  <Style Selector="TextBlock.title">
     <Setter Property="FontSize" Value="15" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
@@ -18,7 +18,7 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource TextSekundaer}" />
   </Style>
-  <Style Selector="TextBlock.zahl">
+  <Style Selector="TextBlock.number">
     <Setter Property="FontSize" Value="26" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
@@ -112,26 +112,26 @@
   </Style>
 
   <!-- Verlaufsliste: Einträge ohne Rahmen, Auswahl dezent hinterlegt -->
-  <Style Selector="ListBox.verlauf">
+  <Style Selector="ListBox.history">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Padding" Value="0" />
   </Style>
-  <Style Selector="ListBox.verlauf ListBoxItem">
+  <Style Selector="ListBox.history ListBoxItem">
     <Setter Property="Padding" Value="8,6" />
     <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Margin" Value="0,0,0,2" />
   </Style>
-  <Style Selector="ListBox.verlauf ListBoxItem:pointerover /template/ ContentPresenter">
+  <Style Selector="ListBox.history ListBoxItem:pointerover /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
   </Style>
-  <Style Selector="ListBox.verlauf ListBoxItem:selected /template/ ContentPresenter">
+  <Style Selector="ListBox.history ListBoxItem:selected /template/ ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
   </Style>
   <!-- Gesperrtes Häkchen (angezeigter Lauf oder Limit erreicht) deutlich blasser -->
-  <Style Selector="ListBox.verlauf CheckBox:disabled">
+  <Style Selector="ListBox.history CheckBox:disabled">
     <Setter Property="Opacity" Value="0.3" />
   </Style>
-  <Style Selector="ListBox.verlauf ListBoxItem:selected">
+  <Style Selector="ListBox.history ListBoxItem:selected">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
   </Style>
 
@@ -183,8 +183,8 @@
     </Style.Animations>
   </Style>
 
-  <!-- Neue Einträge im Verlauf blenden ein -->
-  <Style Selector="ListBox.verlauf ListBoxItem">
+  <!-- Neue Einträge im History blenden ein -->
+  <Style Selector="ListBox.history ListBoxItem">
     <Style.Animations>
       <Animation Duration="0:0:0.25" Easing="CubicEaseOut" FillMode="Forward">
         <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
@@ -232,7 +232,7 @@
   </Style>
 
   <!-- Eingabefelder bei Hover/Fokus: Feldfläche behalten, Fokus als Akzentrahmen statt Fluent-Standard
-       (dort Schwarz/Weiß und ein eckiger Rahmen, der in den runden Ecken als helle Punkte durchscheint) -->
+       (dort Schwarz/Weiß und ein eckiger Rahmen, der in den runden Ecken als helle Points durchscheint) -->
   <Style Selector="TextBox.host /template/ Border#PART_BorderElement,
                    NumericUpDown.kompakt /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource KarteFeld}" />
@@ -272,7 +272,7 @@
     <Setter Property="Padding" Value="12,8" />
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaer}" />
   </Style>
-  <Style Selector="TextBlock.tipp-titel">
+  <Style Selector="TextBlock.tipp-title">
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{DynamicResource Akzent}" />
   </Style>
