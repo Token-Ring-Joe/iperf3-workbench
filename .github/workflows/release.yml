@@ -110,6 +110,7 @@ jobs:
         run: |
           find "publish/$APP" \( -name '*.pdb' -o -name '*.xml' -o -name '*.dbg' -o -name '*.dSYM' \) -prune -exec rm -rf {} +
           rm -f "publish/$APP/createdump" "publish/$APP/createdump.exe"
+          cp LICENSE "publish/$APP/LICENSE"
           du -sh "publish/$APP"
 
       # ---------- Windows: Setup-Datei mit Inno Setup ----------
