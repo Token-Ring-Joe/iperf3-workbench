@@ -21,7 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        # Keep CI aligned with the release workflow's macOS opt-out.
+        os: ${{ fromJSON(contains(vars.SKIP_TARGETS, 'osx-x64') && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-15-intel"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

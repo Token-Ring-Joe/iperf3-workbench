@@ -31,7 +31,6 @@ Download the appropriate package from the [releases page](../../releases).
 | --- | --- | --- |
 | Debian / Ubuntu (x64) | `.deb` or ZIP | The Debian package installs iperf3 as a dependency. ZIP users can run `sudo apt install iperf3`. |
 | Windows (x64) | Setup executable or portable ZIP | Install a [community build](https://github.com/ar51an/iperf3-win-builds/releases), then select `iperf3.exe` in Workbench if needed. |
-| macOS (Intel or Apple Silicon) | Corresponding ZIP | `brew install iperf3` |
 
 On Debian or Ubuntu, install the downloaded package with:
 
@@ -45,7 +44,9 @@ The packages include the .NET runtime. An external iperf3 executable is required
 
 **Windows:** ESnet does [not officially support iperf3 on Windows](https://software.es.net/iperf/faq.html). Community builds can have limited options or different high-speed performance. Assess measurements accordingly.
 
-**macOS and Windows:** The initial builds use no paid signing certificate or Apple notarization. Windows SmartScreen and macOS Gatekeeper may display a warning. On Windows, use the SmartScreen information dialog to allow the program if you trust the downloaded build. On macOS, move the extracted app to Applications and approve it in Privacy & Security if prompted.
+The initial Windows builds are unsigned. Windows SmartScreen may display a warning. Use its information dialog to allow the program if you trust the downloaded build.
+
+Version 0.1.0 is available for Linux and Windows. macOS distribution and native testing are deferred.
 
 ## Run a test
 
@@ -84,7 +85,7 @@ For real integration tests, start a loopback server in a separate terminal with 
 IPERF3_SERVER=127.0.0.1 dotnet test --solution Iperf3Gui.sln -c Release
 ```
 
-[CI](../../actions) runs the tests on Linux, Windows and macOS. The integration suite compares the parsed output with the actual iperf3 measurements from the same tests. The macOS testing is automated on hosted runners.
+[CI](../../actions) runs the tests on Linux and Windows. The integration suite compares the parsed output with the actual iperf3 measurements from the same tests.
 
 See [packaging instructions](packaging/README.md) for the release build process.
 
